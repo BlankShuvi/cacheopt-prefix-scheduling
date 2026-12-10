@@ -60,20 +60,46 @@ def _approx_tokens(text: str) -> int:
 
 
 def _pad_text(header: str, fact_line: str, target_tokens: int, seed_tag: str) -> str:
-    """Create deterministic, realistic structured context block padded to target_tokens."""
-    lines = [header, fact_line]
+    """Create deterministic, realistic structured context block padded to ~target_tokens."""
+    lines = [header, f"IMPORTANT FACT -> {fact_line}", "Reference notes:"]
     cur_len = sum(len(x) + 1 for x in lines)
-    target_chars = target_tokens * 4
+    target_chars = int(target_tokens * 4.3)
     idx = 0
     while cur_len < target_chars:
         filler = (
-            f"def service_helper_{seed_tag}_{idx:03d}(req_id: str, limit: int = {20 + (idx % 50)}) -> dict:\n"
-            f"    return {{'module': '{seed_tag}', 'idx': {idx}, 'status': 'ok', 'limit': limit}}\n"
+            f"- Note {idx:03d} ({seed_tag}): service component checks request schema, "
+            f"enforces timeout budget {20 + (idx % 50)}ms, and records structured telemetry."
         )
         lines.append(filler)
         cur_len += len(filler) + 1
         idx += 1
+    lines.append(f"Summary reminder -> {fact_line}")
     return "\n".join(lines)
+
+
+def _scrape_vllm_prefix_hits(base_url: str) -> int | None:
+    """Read cumulative prefix-cache hit tokens from vLLM Prometheus /metrics."""
+    metrics_url = re.sub(r"/v1/?$", "", base_url.rstrip("/")) + "/metrics"
+    try:
+        with urllib.request.urlopen(metrics_url, timeout=3) as resp:
+            text = resp.read().decode("utf-8", errors="ignore")
+    except Exception:
+        return None
+    for prefix in ("vllm:prefix_cache_hits_total", "vllm:gpu_prefix_cache_hits_total"):
+        total = 0.0
+        found = False
+        for line in text.splitlines():
+            if line.startswith(prefix) and not line.startswith(prefix + "_created"):
+                parts = line.rsplit(None, 1)
+                if len(parts) == 2:
+                    try:
+                        total += float(parts[1])
+                        found = True
+                    except ValueError:
+                        continue
+        if found:
+            return int(round(total))
+    return None
 
 
 def build_episode_turns(
@@ -323,6 +349,7 @@ def run_episode(
             ans = item["expected"]
             sim_cost_usd += tb.cost_usd
         else:
+            hits_before = _scrape_vllm_prefix_hits(base_url) if backend == "vllm" else None
             ans, ttft_ms, tot_ms, p_tok, c_tok, o_tok = call_openai_streaming(
                 base_url=base_url,
                 api_key=api_key,
@@ -330,6 +357,10 @@ def run_episode(
                 messages=messages,
                 max_tokens=32,
             )
+            if backend == "vllm" and c_tok == 0 and hits_before is not None:
+                hits_after = _scrape_vllm_prefix_hits(base_url)
+                if hits_after is not None and hits_after > hits_before:
+                    c_tok = min(p_tok, hits_after - hits_before)
             # Compute billed cost from real provider-reported tokens if available, else prefix estimate
             if p_tok > 0:
                 miss_tok = max(0, p_tok - c_tok)
@@ -371,6 +402,8 @@ def run_episode(
         "cost_usd": round(sim_cost_usd, 6),
         "avg_ttft_ms": round(sum(ttfts) / len(ttfts), 2),
         "latency_ms": round(sum(latencies) / len(latencies), 2),
+        "last_expected": turns[-1]["expected"],
+        "last_answer": conv_history[-1]["content"][:64] if conv_history else "",
         "error": None,
         "timestamp": int(time.time()),
     }
@@ -395,6 +428,7 @@ def main() -> None:
     parser.add_argument("--scale-tokens", type=float, default=1.0, help="Scale block sizes (e.g. 0.5 for T4 8K ctx)")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dry-run", action="store_true", help="5 episodes x 6 turns smoke test")
+    parser.add_argument("--overwrite", action="store_true", help="Clear existing output JSONL before running")
     args = parser.parse_args()
 
     n_episodes = 5 if args.dry_run else args.episodes
@@ -406,6 +440,8 @@ def main() -> None:
     )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.overwrite and args.output.exists():
+        args.output.unlink()
     completed = load_completed_keys(args.output)
     ran = 0
 
