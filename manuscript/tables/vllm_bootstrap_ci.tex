@@ -1,0 +1,28 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccc}
+\toprule
+Model & Workload & Policy vs.\ Static-First & $\Delta$TTFT (\%) [95\% CI] & $\Delta$Cost (\%) [95\% CI] \\
+\midrule
+Qwen2.5-3B & W1 (Coding) & Size-Desc & +6.68\% [+1.28, +11.61] & +6.47\% [+0.57, +11.99] \\
+ &  & CacheOpt Online ($\text{ep}\ge 2$) & \textbf{-8.30\% [-11.22, -5.13]} & \textbf{-9.38\% [-12.96, -5.40]} \\
+ &  & CacheOpt Oracle & \textbf{-6.73\% [-10.06, -3.35]} & \textbf{-7.33\% [-11.27, -3.25]} \\
+\midrule
+Qwen2.5-3B & W5 (Vol.\ Large) & Size-Desc & +21.74\% [+17.07, +26.48] & +31.42\% [+25.27, +38.09] \\
+ &  & CacheOpt Online ($\text{ep}\ge 2$) & \textbf{-3.54\% [-5.13, -1.89]} & \textbf{-5.24\% [-7.58, -2.93]} \\
+ &  & CacheOpt Oracle & \textbf{-3.31\% [-4.71, -1.75]} & \textbf{-4.62\% [-6.84, -2.07]} \\
+\midrule
+Qwen2.5-7B-AWQ & W1 (Coding) & Size-Desc & +9.55\% [+3.76, +15.08] & +6.56\% [+0.62, +12.13] \\
+ &  & CacheOpt Online ($\text{ep}\ge 2$) & \textbf{-7.61\% [-10.85, -4.06]} & \textbf{-9.13\% [-12.63, -5.25]} \\
+ &  & CacheOpt Oracle & \textbf{-6.00\% [-9.58, -2.33]} & \textbf{-7.18\% [-11.06, -3.15]} \\
+\midrule
+Qwen2.5-7B-AWQ & W5 (Vol.\ Large) & Size-Desc & +24.55\% [+19.62, +29.68] & +31.72\% [+25.79, +38.05] \\
+ &  & CacheOpt Online ($\text{ep}\ge 2$) & \textbf{-2.88\% [-4.77, -0.97]} & \textbf{-4.00\% [-6.32, -1.72]} \\
+ &  & CacheOpt Oracle & \textbf{-2.53\% [-4.20, -0.67]} & \textbf{-3.52\% [-5.69, -1.07]} \\
+\bottomrule
+\end{tabular}
+\caption{Paired 95\% bootstrap confidence intervals (2,000 resamples) relative to Static-First across all four model--workload cells. Negative values indicate lower TTFT / cost; bold entries have 95\% CIs strictly below zero.}
+\label{tab:vllm_bootstrap_ci}
+\end{table}

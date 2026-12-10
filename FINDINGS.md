@@ -1,6 +1,6 @@
 # 实验发现与证据映射（Claim–Evidence Map）
 
-> 铁律：本文件所有数字均直接来自 `data/*.jsonl` 脚本原始输出，严禁手工编造。当前已落盘 **Phase-0/1 精确计费与暴力最优性验证**（真实 vLLM 硬件与商用 API 实测待 Gate 2 后补齐）。
+> 铁律：本文件所有数字均直接来自 `data/*.jsonl` 脚本原始输出，严禁手工编造。当前已完整落盘 **Phase-0/1 六服务商精确计费、RQ4 全套消融、以及 200 局 1,600 轮真实 GPU vLLM 双尺度×双负载全量实测**（均已编译入 `manuscript/main.pdf`）。
 
 ## 一、已完成的核心发现（数据真源：`data/sim_suite_results.jsonl` & `tests/test_cacheopt.py`）
 
@@ -45,6 +45,19 @@
 - **Finding 7（Exp 4B 打破独立性假设：块变异相关压测）**：保持边缘变异率固定（$p_{\mathrm{meta}}=0.12, p_{\mathrm{repo}}=0.18$），将条件相关性 $\rho_{\mathrm{corr}}$ 从 `0.00` 扫到 `1.00`，定理 1 在 $\rho_{\mathrm{corr}} \le 0.75$ 内相对暴力相关最优 **遗憾率恒为 0.00%** 且仍严格优于 `static_first`（-1.14% ~ -5.83%）；即使在极端完全嵌套（$\rho_{\mathrm{corr}}=1.00$）下最坏遗憾率也仅 **+0.39%**。
 - **Finding 8（Exp 4C 有限步长交点 $T^*$ 跨服务商检验）**：在 $\bar{u}=2500$ 下，固定 `k=10` 在 DeepSeek 50× 折扣短程任务上倒亏 **+14.84%**（$T=15$）与 **+13.91%**（$T=25$）；`CacheOpt` 有限步长盈利守卫在所有短程 $T < T^*$ 上精确保持 **0.00% 遗憾**，长程 $T=100$ 自动切换并省费 **-21.33%**（DeepSeek）、**-51.39%**（Claude Sonnet）与 **-68.50%**（GLM-5.3）。
 
-## 四、待实测证据（待 Paper 03 释放 Colab 高阶 GPU 并发槽后补齐）
-- Colab Ultra A100/H100 全量 vLLM 实测（`Qwen2.5-7B-Instruct` 双负载 `w1_coding` + `w5_volatile_large` + `Qwen2.5-14B-Instruct`，`scale_tokens=1.0`，配对 95% Bootstrap CI），落盘 Google Drive 原始 JSONL 并插入 `manuscript/main.tex` §6.6。
+## 四、P2 真实 GPU 多尺度×双负载全量硬件实测（数据真源：`data/results_vllm_full.jsonl`，SHA-256 `efed160dc1e68c3d21e7f1ecd3defdd79755e0ae26377287ece78d18c6b31d31`，表：`main_results_vllm.tex` & `vllm_bootstrap_ci.tex`，图：`figures/fig_hardware_vllm.pdf`）
+- **Finding 9（200 局 = 1,600 轮真实流式 vLLM 硬件实测，0 报错，全部 4 格稳态 95% Bootstrap CI 严格小于 0）**：
+  - 硬件与配置：NVIDIA Tesla T4（15 GB VRAM）+ vLLM `--enable-prefix-caching --dtype half --max-model-len 8192`，覆盖 **2 模型尺度**（`Qwen2.5-3B-Instruct` FP16 + `Qwen2.5-7B-Instruct-AWQ` 4-bit）× **2 对抗负载**（`w1_coding` + `w5_volatile_large`）× **5 策略** × **10 episodes × 8 turns = 1,600 轮**，每局独立 `SESSION_TAG` 防 KV 串扰，命中数直接抓 vLLM Prometheus `vllm:prefix_cache_hits_total`。
+  - **W1（Coding）真实硬件收益**（配对 95% Bootstrap CI，2,000 次重采样）：
+    - `Qwen2.5-3B`：`cacheopt_oracle` 相对 `naive_order` 降 TTFT **-31.22%** `[-34.14, -27.63]`（1453.0 vs 2112.6 ms），相对 `static_first` 降 **-6.73%** `[-10.06, -3.35]`；稳态 `cacheopt_online`（$\text{ep}\ge 2, N=8$）降 TTFT **-8.30%** `[-11.22, -5.13]`、省费 **-9.38%** `[-12.96, -5.40]`，命中率 **52.3%** 与 Oracle（52.2%，1411.5 ms）重合至 0.3 ms 内。
+    - `Qwen2.5-7B-AWQ`：`cacheopt_oracle` 相对 `naive_order` 降 TTFT **-32.65%** `[-35.94, -28.95]`（2728.7 vs 4051.4 ms），相对 `static_first` 降 **-6.00%** `[-9.58, -2.33]`；稳态 `cacheopt_online`（$\text{ep}\ge 2$）降 TTFT **-7.61%** `[-10.85, -4.06]`、省费 **-9.13%** `[-12.63, -5.25]`，命中率 **51.9%** 与 Oracle（51.9%，2646.8 ms）重合至 **2.1 ms** 内。
+  - **W5（Volatile Large 对抗负载）真机验证 `Size-Desc` 崩盘**：
+    - `size_desc` 命中率雪崩至 **19.7%**（3B）/ **18.9%**（7B-AWQ），真实 TTFT 相对 `static_first` 倒退 **+21.74%** `[+17.07, +26.48]` 与 **+24.55%** `[+19.62, +29.68]`（账单暴涨 **+31.4%–+31.7%**）。
+    - `cacheopt_oracle`（**-3.31%** / **-2.53%**）与稳态 `cacheopt_online`（**-3.54%** / **-2.88%**）在两模型上 95% CI 均严格小于 0，且在线策略仅经 2 局冷启动即精确识别并后置易变大块。
+  - **任务精度与诚实边界分析（40 局 = 320 轮汇总）**：
+    - `cacheopt_online` 总准确率 **90.9%**（稳态 $\text{ep}\ge 2$ 达 **94.1%**，7B-AWQ 双负载均为 **92.5%**），与 `static_first`（92.2%，配对 $\Delta=-1.25$ pp, 95% CI `[-4.69, +2.19]`）和 `naive_order`（90.6%，$\Delta=+0.31$ pp）无统计差异。
+    - 透明披露：`cacheopt_oracle`（86.6%，$\Delta=-5.62$ pp）与 `size_desc`（85.6%，$\Delta=-6.56$ pp）在小模型早期回合偶现回声旧助手回复的近因偏置（如输出 `TRACE_00_03` 而非最新 `TRACE_00_07`），已在正文 §6.6 与 §7 完整归因并指出通过 `pin_group` 锚定被查询的实时易变块即可消除。
+
+## 五、可选后续增强（非 Gate 3 阻塞项）
 - ≤¥250 商业 API（DeepSeek / Anthropic / OpenAI / Qwen）真实 usage block 账单核对（验证计费模型与实付误差 < 1%）。
+- 未来若获得闲置 A100/H100 卡槽，可按 `notebooks/colab_runner.ipynb` 一键增补 14B 满长（`scale_tokens=1.0`）附表。

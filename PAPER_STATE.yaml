@@ -2,7 +2,7 @@ paper_id: "01"
 slug: "cacheopt-prefix-scheduling"
 title: "CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents"
 paper_type: "empirical_or_benchmark" # algorithm + systems middleware + empirical evaluation
-status: "P3_DRAFTING" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
+status: "P4_POLISH_REVIEW" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
 created_at: "2026-12-10"
 updated_at: "2026-12-10"
 
@@ -55,6 +55,6 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "待 Paper 03 (neuro-symbolic-pr-queue) 释放 Colab 高阶 GPU 并发槽后，在 Colab Ultra A100/H100 一键跑完 notebooks/colab_runner.ipynb（7B 双负载 + 14B，自动落盘 Drive 并释放 GPU）"
-  - "将 A100 全量主表 main_results_vllm_a100.tex 与 95% Bootstrap CI 插入 manuscript/main.tex §6.6 并重编 PDF"
-  - "可选并行：用 <=250 CNY 商用 API 抓真实 usage block 核验账单误差 < 1%，随后跑 paper-polish 与 pre-submission-reviewer 冲 Gate 3"
+  - "Gate 3（等待用户拍板）：审阅 16 页完整定稿 manuscript/main.pdf 与 5 维冷审报告（0 CRITICAL / 0 MAJOR / 0 禁用 AI 词 / 0 警告）"
+  - "用户拍板后执行：填写真实作者署名并打包 arXiv 源码上传（cs.AI / cs.DC / cs.SE） + 投递目标 Workshop / TMLR"
+  - "可选增强：≤¥250 商业 API 真实 usage block 核验，或直接启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"

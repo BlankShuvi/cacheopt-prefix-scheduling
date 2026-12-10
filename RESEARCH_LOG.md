@@ -2,6 +2,18 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-10 — P2 全量实机完成 + P4 定稿冷审就绪（进入 Gate 3）
+- **200 局（1,600 轮）真实 GPU vLLM 双尺度×双负载全量实测落盘并释放算力**：
+  - 从 Colab Tesla T4（容器 `744987ff0120`）通过无损 `GZ_B64` 通道回传完整 `data/results_vllm_full.jsonl`（125,862 bytes，**200/200 局、1,600 轮、0 报错**），本地 SHA-256 与远端完全一致（`efed160dc1e68c3d21e7f1ecd3defdd79755e0ae26377287ece78d18c6b31d31`）；回传校验通过后立即断开并删除该笔记本的 Colab T4 运行时（未触碰 Paper 03 标签页）。
+  - 核心实机结论（`src/analyze_and_plot.py` 直出 `manuscript/tables/main_results_vllm.tex`、`vllm_bootstrap_ci.tex`、`data/summary_vllm.json`）：
+    - `Qwen2.5-3B` & `Qwen2.5-7B-AWQ` × `w1_coding` & `w5_volatile_large` 全部 4 格上，`cacheopt_oracle` 与稳态 `cacheopt_online`（$\text{ep}\ge 2$）相对 `static_first` 的配对 95% Bootstrap CI **全部严格小于 0**（W1 降 TTFT **-6.0% 至 -8.3%**、相对 `naive_order` 降 **-31.2% 至 -32.7%**；W5 上 `size_desc` 命中率雪崩至 18.9%–19.7%、TTFT 恶化 **+21.7% 至 +24.6%**，而 `CacheOpt` 仍稳定占优）。
+    - 在线学习 2 局内收敛至 Oracle 误差仅 **0.3–2.1 ms**（W1）；总准确率 **90.9%**（稳态 94.1%）与 `static_first`（92.2%）无统计差异，并诚实分析了小模型在 `oracle`/`size_desc` 下的旧历史回声偏置与 `pin_group` 解法。
+- **出版级图 4 + 16 页零警告定稿 + 5 维 `pre-submission-reviewer` 冷审**：
+  - 新建 `figures/gen_fig_hardware_vllm.py` 生成 3 联矢量图 `figures/fig_hardware_vllm.{pdf,png}`（视觉核验零重叠，Panel (a) 采用同集匹配 $\text{ep}\ge 2$ 对比）。
+  - 更新 `manuscript/main.tex`（摘要、引言、§5、§6.6、§7），清理 1 处禁用词（`reveals` → `shows`）、补齐贡献-章节一一映射、将未引用中间推导改为 `equation*`/`align*`（6/6 编号公式全部引用），并将 Table 6 调优至 `\scriptsize` 消除 30pt Overfull hbox。
+  - TinyTeX 编译 `manuscript/main.pdf`（**16 页，725 KB，0 警告、0 错误、0 Overfull hbox、0 禁用 AI 词、15/15 真实核验 BibTeX、6/6 单测全绿**），`pdftoppm` 渲染 P10–P13 逐页视觉抽检无瑕疵。
+  - 暂停于 **Gate 3**，等待用户审阅定稿并决定发布节奏（arXiv / Workshop / TMLR / 可选 API 验证 / Gate 4 面试演练）。
+
 ## 2026-12-10 — P2/P3 并行推进：RQ4 全套消融 + 3 张出版级矢量图 + 14 页零警告初稿 PDF 编通
 - **Colab 高阶 GPU 并发阻塞定位（不碰 Paper 03 正在跑的实验）**：
   - 尝试在 Colab Pro+（余额 2493.28 CU）为 `cacheopt-prefix-scheduling` 申请 A100 / H100 / G4 / L4 均回落至 T4；只读核查发现另一标签页 `03-neuro-symbolic-pr-queue` 正在占用唯一高阶 GPU 并发槽跑 `Qwen2.5-Coder-14B-Instruct-AWQ`（未触碰），已立即释放 `cacheopt` 的 T4 运行时防空耗 CU。

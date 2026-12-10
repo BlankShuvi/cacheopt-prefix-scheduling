@@ -1,0 +1,40 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{lllccccc}
+\toprule
+Model & Workload & Policy & $N$ & Acc (\%) & Hit (\%) & TTFT (ms) & Cost (\$) \\
+\midrule
+Qwen2.5-3B & W1 (Coding) & Naive Order & 10 & 87.5 & 12.3 & 2112.6 & 0.0499 \\
+ &  & Size-Desc & 10 & 83.8 & 41.2 & 1661.9 & 0.0351 \\
+ &  & Static-First & 10 & 91.2 & 45.4 & 1557.9 & 0.0330 \\
+ &  & CacheOpt Online (all) & 10 & 88.8 & 47.9 & 1508.2 & 0.0318 \\
+ &  & \textit{CacheOpt Online ($\text{ep}\ge 2$)} & 8 & 92.2 & \textbf{52.3} & \textbf{1411.2} & \textbf{0.0295} \\
+ &  & \textbf{CacheOpt Oracle} & 10 & 86.2 & \textbf{50.2} & \textbf{1453.0} & \textbf{0.0306} \\
+\midrule
+Qwen2.5-3B & W5 (Vol.\ Large) & Naive Order & 10 & 93.8 & 12.4 & 2505.1 & 0.0554 \\
+ &  & Size-Desc & 10 & 90.0 & 19.7 & 2420.5 & 0.0512 \\
+ &  & Static-First & 10 & 92.5 & 41.2 & 1988.3 & 0.0389 \\
+ &  & CacheOpt Online (all) & 10 & 90.0 & 40.1 & 2012.0 & 0.0396 \\
+ &  & \textit{CacheOpt Online ($\text{ep}\ge 2$)} & 8 & 96.9 & \textbf{45.3} & \textbf{1905.8} & \textbf{0.0366} \\
+ &  & \textbf{CacheOpt Oracle} & 10 & 88.8 & \textbf{44.4} & \textbf{1922.5} & \textbf{0.0371} \\
+\midrule
+Qwen2.5-7B-AWQ & W1 (Coding) & Naive Order & 10 & 90.0 & 12.2 & 4051.4 & 0.0508 \\
+ &  & Size-Desc & 10 & 81.2 & 40.8 & 3180.0 & 0.0361 \\
+ &  & Static-First & 10 & 91.2 & 45.1 & 2902.7 & 0.0339 \\
+ &  & CacheOpt Online (all) & 10 & 92.5 & 47.5 & 2824.9 & 0.0326 \\
+ &  & \textit{CacheOpt Online ($\text{ep}\ge 2$)} & 8 & 93.8 & \textbf{51.9} & \textbf{2648.9} & \textbf{0.0304} \\
+ &  & \textbf{CacheOpt Oracle} & 10 & 87.5 & \textbf{49.8} & \textbf{2728.7} & \textbf{0.0314} \\
+\midrule
+Qwen2.5-7B-AWQ & W5 (Vol.\ Large) & Naive Order & 10 & 91.2 & 12.3 & 4766.9 & 0.0562 \\
+ &  & Size-Desc & 10 & 87.5 & 18.9 & 4621.0 & 0.0524 \\
+ &  & Static-First & 10 & 93.8 & 41.0 & 3710.0 & 0.0398 \\
+ &  & CacheOpt Online (all) & 10 & 92.5 & 39.2 & 3780.5 & 0.0409 \\
+ &  & \textit{CacheOpt Online ($\text{ep}\ge 2$)} & 8 & 93.8 & \textbf{44.3} & \textbf{3582.0} & \textbf{0.0379} \\
+ &  & \textbf{CacheOpt Oracle} & 10 & 83.8 & \textbf{43.5} & \textbf{3616.2} & \textbf{0.0384} \\
+\bottomrule
+\end{tabular}
+\caption{Live vLLM prefix-caching evaluation on NVIDIA Tesla T4 across two model scales and two workloads (200 episodes, 1,600 streaming turns, 0 errors; generated directly from \texttt{data/results\_vllm\_full.jsonl}). Hit (\%) is measured from exact vLLM \texttt{prefix\_cache\_hits\_total} Prometheus counters; Cost (\$) applies Claude Sonnet 5.5 metered rates to observed token counts. Italic rows report steady-state online performance on $\text{ep}\ge 2$ ($N=8$, where CacheOpt Oracle achieves matching latency: 1411.5, 1896.0, 2646.8, 3560.5\,ms respectively); Table~\ref{tab:vllm_bootstrap_ci} always pairs identical episode IDs.}
+\label{tab:main_results_vllm}
+\end{table}

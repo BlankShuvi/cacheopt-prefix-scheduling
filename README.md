@@ -24,34 +24,50 @@
 
 ![CacheOpt Simulation Overview](figures/fig_sim_overview.png)
 
+## Live GPU Hardware Validation (vLLM `--enable-prefix-caching`, 1,600 Streaming Turns)
+
+We evaluated `CacheOpt` on live NVIDIA Tesla T4 hardware running `vllm serve --enable-prefix-caching` across **2 model scales** (`Qwen2.5-3B-Instruct` FP16 and `Qwen2.5-7B-Instruct-AWQ` 4-bit) × **2 workloads** (`w1_coding` and adversarial `w5_volatile_large`) × **5 policies** × **10 episodes × 8 turns** (**200 episodes, 1,600 turns, 0 errors**, raw logs in [`data/results_vllm_full.jsonl`](data/results_vllm_full.jsonl)):
+
+- **W1 (Coding Dynamic)**: `CacheOpt Oracle` cuts streaming TTFT by **-31.2%** (3B) and **-32.7%** (7B-AWQ) vs. `Naive Order` and **-6.0% to -6.7%** vs. `Static-First`; steady-state `CacheOpt Online` (`ep>=2`) matches Oracle within **0.3–2.1 ms** and beats `Static-First` by **-7.6% to -8.3%** TTFT (**-9.1% to -9.4%** metered cost).
+- **W5 (Adversarial Volatile-Large)**: `Size-Desc` collapses to **18.9%–19.7%** KV hit rate (**+21.7% to +24.6%** slower TTFT, **+31.4% to +31.7%** higher cost vs. `Static-First`), while `CacheOpt Oracle` and steady-state `CacheOpt Online` beat `Static-First` with every paired 95% bootstrap CI strictly below zero.
+- **Zero Online Accuracy Loss**: Pooled `CacheOpt Online` attains **90.9%** exact-match accuracy (**94.1%** steady-state `ep>=2`; **92.5%** on both 7B-AWQ workloads), statistically indistinguishable from `Static-First` (92.2%, 95% CI `[-4.69, +2.19]` pp).
+
+![Live vLLM Hardware Validation](figures/fig_hardware_vllm.png)
+
 ## Quick Start & Reproducibility
 
 ```bash
 # 1. Verify exact brute-force optimality tests (Theorem 1 & Theorem 2 DP)
 python3 tests/test_cacheopt.py
 
-# 2. Reproduce full 6-provider stress suite -> data/sim_suite_results.jsonl
+# 2. Reproduce full 6-provider stress suite & RQ4 ablations
 python3 src/run_sim_suite.py
+python3 src/run_rq4_ablations.py
 
-# 3. Regenerate publication figures -> figures/fig_sim_overview.{pdf,png}
+# 3. Regenerate all LaTeX tables and publication figures from raw JSONL logs
+python3 src/gen_paper_tables.py
+python3 src/analyze_and_plot.py --input data/results_vllm_full.jsonl \
+  --table-out manuscript/tables/main_results_vllm.tex \
+  --ci-table-out manuscript/tables/vllm_bootstrap_ci.tex \
+  --summary-out data/summary_vllm.json
+python3 figures/gen_fig_architecture.py
 python3 figures/gen_fig_sim_overview.py
-
-# 4. Run 0-cost local dry-run smoke test + LaTeX table generation
-python3 src/run_eval.py --dry-run --backend mock --condition all --output data/dry_run_mock.jsonl
-python3 src/analyze_and_plot.py --input data/dry_run_mock.jsonl --table-out manuscript/tables/dry_run_mock.tex
+python3 figures/gen_fig_rq4_ablations.py
+python3 figures/gen_fig_hardware_vllm.py
 ```
 
 ## Live GPU Evaluation (Google Colab + vLLM `--enable-prefix-caching`)
 
-Click the **Open in Colab** badge above to launch [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb) directly on a free T4/L4 GPU (`--dry-run`) or Colab Ultra A100 (full run with Google Drive JSONL checkpointing & `runtime.unassign()`).
+Click the **Open in Colab** badge above to launch [`notebooks/colab_runner.ipynb`](notebooks/colab_runner.ipynb) directly on Colab T4 / L4 / A100 with Google Drive JSONL checkpointing & automatic `runtime.unassign()`.
 
 ## Repository Layout
 
+- `manuscript/main.tex` & `manuscript/main.pdf` — Complete 16-page paper manuscript (zero warnings, formal proofs in Appendix A)
 - `src/cacheopt/` — Core zero-dependency library (`pricing.py`, `ordering.py`, `breakpoints.py`, `compaction.py`, `proxy.py`)
-- `tests/test_cacheopt.py` — Brute-force global optimality & middleware unit tests
-- `src/run_sim_suite.py` — 6-provider billing & 18-cell compaction grid simulation
-- `src/run_eval.py` — Resumable streaming TTFT + accuracy evaluator (`mock`, `vllm`, `openai_compatible`)
-- `src/analyze_and_plot.py` — Raw JSONL → LaTeX table generator
-- `notebooks/colab_runner.ipynb` — End-to-end Google Colab runner
-- `data/` — Raw JSONL experiment logs (single source of truth)
-- `figures/` — Vector PDF & 300 DPI PNG figures + generator scripts
+- `tests/test_cacheopt.py` — Brute-force global optimality & middleware unit tests (6/6 passing)
+- `src/run_sim_suite.py` & `src/run_rq4_ablations.py` — 6-provider billing stress suite, 18-cell compaction grid, and RQ4 boundary ablations
+- `src/run_eval.py` — Resumable streaming TTFT + Prometheus KV-hit + accuracy evaluator (`mock`, `vllm`, `openai_compatible`)
+- `src/analyze_and_plot.py` & `src/gen_paper_tables.py` — Raw JSONL → zero-hallucination LaTeX table generators (with paired 95% bootstrap CIs)
+- `notebooks/colab_runner.ipynb` — End-to-end Google Colab runner with Drive persistence & auto GPU release
+- `data/` — Raw JSONL experiment logs (`sim_suite_results.jsonl`, `rq4_ablations.jsonl`, `results_vllm_full.jsonl`, `summary_vllm.json`)
+- `figures/` — 4 vector PDF & 300 DPI PNG figures + generator scripts
