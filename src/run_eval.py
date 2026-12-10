@@ -81,6 +81,7 @@ def build_episode_turns(
     n_turns: int,
     scale_tokens: float = 1.0,
     seed: int = 42,
+    isolation_tag: str = "",
 ) -> List[Dict[str, Any]]:
     """Build deterministic multi-turn coding/ops episode with ground-truth facts across blocks."""
     rng = random.Random(seed + episode_idx * 997)
@@ -119,8 +120,9 @@ def build_episode_turns(
         blocks: List[ContextBlockSpec] = []
         for bid, sz, p in specs:
             if bid == "sys_prompt":
+                iso_prefix = f"SESSION_TAG={isolation_tag}-ep{episode_idx:04d} | " if isolation_tag else ""
                 content = _pad_text(
-                    "SYSTEM: You are a precise engineering assistant. Answer with ONLY the exact token requested.",
+                    f"{iso_prefix}SYSTEM: You are a precise engineering assistant. Answer with ONLY the exact token requested.",
                     "RULE: Always read the latest value from the tagged context blocks.",
                     sz,
                     f"sys_{episode_idx}",
@@ -240,12 +242,14 @@ def call_openai_streaming(
                     chunks.append(content)
             usage = evt.get("usage")
             if usage:
-                prompt_tok = int(usage.get("prompt_tokens", prompt_tok))
-                out_tok = int(usage.get("completion_tokens", out_tok))
+                if usage.get("prompt_tokens") is not None:
+                    prompt_tok = int(usage["prompt_tokens"])
+                if usage.get("completion_tokens") is not None:
+                    out_tok = int(usage["completion_tokens"])
                 details = usage.get("prompt_tokens_details") or {}
-                if "cached_tokens" in details:
+                if details.get("cached_tokens") is not None:
                     cached_tok = int(details["cached_tokens"])
-                elif "prompt_cache_hit_tokens" in usage:
+                elif usage.get("prompt_cache_hit_tokens") is not None:
                     cached_tok = int(usage["prompt_cache_hit_tokens"])
 
     total_ms = (time.perf_counter() - t0) * 1000.0
@@ -272,7 +276,13 @@ def run_episode(
     shared_middleware: CacheOptMiddleware | None,
 ) -> Dict[str, Any]:
     prov = PROVIDERS[provider_key]
-    turns = build_episode_turns(episode_idx, n_turns=n_turns, scale_tokens=scale_tokens, seed=seed)
+    turns = build_episode_turns(
+        episode_idx,
+        n_turns=n_turns,
+        scale_tokens=scale_tokens,
+        seed=seed,
+        isolation_tag=condition,
+    )
     if shared_middleware is not None:
         shared_middleware.start_session(turns[0]["blocks"])
 
@@ -434,6 +444,15 @@ def main() -> None:
                 fout.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 fout.flush()
                 ran += 1
+                if rec.get("error"):
+                    print(f"[ERR] {sid} | {cond}: {rec['error']}", flush=True)
+                else:
+                    print(
+                        f"[OK] {sid} | {cond:16s} | acc={rec['score']*100:5.1f}% "
+                        f"| hit={rec['cache_hit_rate_pct']:5.1f}% | ttft={rec['avg_ttft_ms']:6.1f}ms "
+                        f"| cost=${rec['cost_usd']:.5f}",
+                        flush=True,
+                    )
 
     print(
         f"[DONE] backend={args.backend} model={args.model} conditions={conditions} "
