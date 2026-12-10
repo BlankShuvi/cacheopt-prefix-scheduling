@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+Model & Condition & N & Acc (\%) & Hit (\%) & Avg TTFT (ms) & Cost (\$) \\
+\midrule
+Qwen/Qwen2.5-7B-Instruct & naive\_order & 5 & 100.0 & 3.3 & 313.6 & 0.1277 \\
+Qwen/Qwen2.5-7B-Instruct & static\_first & 5 & 100.0 & 36.5 & 218.2 & 0.0878 \\
+Qwen/Qwen2.5-7B-Instruct & size\_desc & 5 & 100.0 & 35.5 & 221.0 & 0.0890 \\
+Qwen/Qwen2.5-7B-Instruct & cacheopt\_online & 5 & 100.0 & 39.6 & 209.3 & 0.0841 \\
+Qwen/Qwen2.5-7B-Instruct & cacheopt\_oracle & 5 & 100.0 & 43.3 & 198.6 & 0.0797 \\
+\bottomrule
+\end{tabular}
+\caption{End-to-end accuracy, prefix-cache hit rate, streaming TTFT, and billed cost generated directly from raw JSONL logs.}
+\label{tab:main_results}
+\end{table}

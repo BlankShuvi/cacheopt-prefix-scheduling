@@ -1,0 +1,56 @@
+experiment:
+  name: "01-cacheopt-prefix-scheduling"
+  seed: 42
+  dry_run_limit: 5
+  n_monte_carlo_sessions: 200
+
+providers:
+  deepseek_v41_flash:
+    miss_usd_per_m: 0.15
+    write_multiplier: 1.00
+    hit_usd_per_m: 0.003
+    output_usd_per_m: 0.60
+    min_cache_tokens: 64
+    explicit_breakpoints: 0
+  openai_gpt6_luna:
+    miss_usd_per_m: 0.10
+    write_multiplier: 1.00
+    hit_usd_per_m: 0.010
+    output_usd_per_m: 0.50
+    min_cache_tokens: 1024
+    explicit_breakpoints: 0
+  anthropic_sonnet55:
+    miss_usd_per_m: 2.00
+    write_multiplier: 1.25
+    hit_usd_per_m: 0.200
+    output_usd_per_m: 10.00
+    min_cache_tokens: 1024
+    explicit_breakpoints: 4
+  anthropic_haiku45:
+    miss_usd_per_m: 1.00
+    write_multiplier: 1.25
+    hit_usd_per_m: 0.100
+    output_usd_per_m: 5.00
+    min_cache_tokens: 4096
+    explicit_breakpoints: 4
+  alibaba_qwen38_flash:
+    miss_usd_per_m: 0.15
+    write_multiplier: 1.00
+    hit_usd_per_m: 0.016
+    output_usd_per_m: 0.47
+    min_cache_tokens: 1024
+    explicit_breakpoints: 4
+  zai_glm53_flash:
+    miss_usd_per_m: 0.15
+    write_multiplier: 1.00
+    hit_usd_per_m: 0.030
+    output_usd_per_m: 0.50
+    min_cache_tokens: 64
+    explicit_breakpoints: 0
+
+paths:
+  pilot_jsonl: "data/pilot_falsification.jsonl"
+  output_jsonl: "data/results.jsonl"
+  drive_output_jsonl: "/content/drive/MyDrive/paper_runs/01-cacheopt-prefix-scheduling/results.jsonl"
+  tables_dir: "manuscript/tables"
+  figures_dir: "figures"

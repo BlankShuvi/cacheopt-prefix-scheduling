@@ -1,0 +1,60 @@
+paper_id: "01"
+slug: "cacheopt-prefix-scheduling"
+title: "CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents"
+paper_type: "empirical_or_benchmark" # algorithm + systems middleware + empirical evaluation
+status: "P1_SETUP_DRYRUN" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
+created_at: "2026-12-10"
+updated_at: "2026-12-10"
+
+target_venues:
+  l1_preprint: "arXiv (cs.AI / cs.DC / cs.SE) + Open-Source Proxy & Simulator (cacheopt)"
+  l2_workshop: "Top-Venue Non-archival Agent / Efficient-LLM Systems Workshop"
+  l3_formal: "TMLR / COLM / MLSys / EMNLP / ACL Demo-or-Main"
+  deadline: "TBD (6-week target for L1 + Workshop/TMLR submission: ~2027-01-21)"
+
+compute_budget:
+  platform: "Phase-0 Zero-Cost 5-Provider Exact Billing Simulator -> Google Colab Ultra (vLLM Prefix Caching A100/L4) + Commercial API Control Group (<= 250 CNY)"
+  drive_output_dir: "/content/drive/MyDrive/paper_runs/01-cacheopt-prefix-scheduling"
+  dry_run_passed: false
+
+research_questions:
+  - "RQ1 (Optimal Dynamic Block Ordering): In multi-turn agents with heterogeneous mutable context blocks (size s_i, mutation rate p_i), how much real billed input cost and KV recomputation does the exact Odds-to-Size ordering (rho_i = p_i / (s_i * (1 - p_i))) and its hysteresis-guarded online estimator save over the industry-standard Static-First heuristic (sorting by p_i alone) and naive defaults?"
+  - "RQ2 (Pricing-Aware Renewal & Breakpoint Scheduling): Across heterogeneous real provider price cards (DeepSeek 50x, OpenAI 10x, Anthropic 10x + 1.25x write + L_min, Qwen 9.4x, GLM 5x), how much end-to-end dollar cost does exact Pricing-Aware Anchored Compaction + Breakpoint DP save over No-Compaction (quadratic read drag) and provider-agnostic fixed-period compaction (over-compaction on deep-discount APIs)?"
+  - "RQ3 (Zero-Accuracy-Loss & Real Hardware/API Validation): On live multi-turn agent benchmarks run on Colab vLLM (Automatic Prefix Caching) and real commercial APIs, does CacheOpt preserve task success rate (delta Pass@1 >= -1%) while reducing real billed dollars and Time-to-First-Token (TTFT) latency?"
+  - "RQ4 (Boundary Conditions & Failure Regimes): Under what exact workload parameters (block size heterogeneity, block mutation correlation, trajectory horizon T, and provider discount alpha) does CacheOpt provide large gains vs collapse to existing heuristics?"
+
+baselines:
+  ordering:
+    - "default_naive: Volatile session/state blocks placed before large semi-mutable repo/RAG blocks"
+    - "static_first: Industry standard (cf. arXiv:2601.06007) sorting strictly by mutation probability p_i"
+    - "size_desc: Largest context block placed first regardless of mutation rate"
+    - "cacheopt_oracle: Exact Theorem 1 ordering by rho_i = p_i / (s_i * (1 - p_i))"
+    - "cacheopt_online: Zero-prior Empirical-Bayes estimator hat_p_i(t) + Reordering Hysteresis Guard"
+  compaction_and_breakpoints:
+    - "no_compaction: Pure append-only with provider top-level auto-cache (99.9% hit, quadratic read drag)"
+    - "fixed_k5 / fixed_k10: Provider-agnostic fixed-period full/anchored compaction"
+    - "tokenpilot_heuristic: Conservative batch-turn anchored compaction baseline (cf. arXiv:2606.17016)"
+    - "cacheopt_dp_online: Exact Pricing-Aware Renewal DP (square-root renewal law k* + explicit breakpoint DP over L_min)"
+
+evaluation_metrics:
+  - "real_billed_usd: Exact provider-billed cost including uncached miss, cache write surcharge c_w, cache read alpha, and summarizer/output tokens"
+  - "effective_prefill_tokens_and_ttft: Actual uncached prefill tokens and live vLLM TTFT latency (ms)"
+  - "cache_hit_rate_and_collateral_bust: Prefix hit ratio and wasted downstream invalidation tokens"
+  - "end_to_end_pass_rate: Task success rate on live multi-turn agent benchmarks (verifying zero accuracy degradation)"
+
+gates:
+  gate1_topic_approved: true
+  gate2_dry_run_approved: false
+  gate3_pdf_verified: false
+  gate4_interview_prep_done: false
+
+links:
+  github_repo: "https://github.com/BlankShuvi/cacheopt-prefix-scheduling"
+  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_runner.ipynb"
+  overleaf_project: ""
+  arxiv_id: ""
+
+next_actions:
+  - "【Gate 2】用户在免费 Colab T4/L4 运行 notebooks/colab_runner.ipynb Cell 1-4（vLLM --enable-prefix-caching --dry-run），确认 0 报错与真实 TTFT/准确率"
+  - "通过 Gate 2 后切 Colab Ultra A100 跑全量 vLLM 实测（7B + 14B），并用 <=250 CNY 商用 API 抓真实 usage block 核验账单误差 < 1%"
+  - "将 sim_suite_results.jsonl 与真实硬件/API 结果交由 academic-plotting 生成出版级矢量 PDF 图，启动 P3 成稿"
