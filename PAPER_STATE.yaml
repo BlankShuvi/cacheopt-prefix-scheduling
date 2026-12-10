@@ -2,7 +2,7 @@ paper_id: "01"
 slug: "cacheopt-prefix-scheduling"
 title: "CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents"
 paper_type: "empirical_or_benchmark" # algorithm + systems middleware + empirical evaluation
-status: "P1_SETUP_DRYRUN" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
+status: "P2_FULL_EXPERIMENTS" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
 created_at: "2026-12-10"
 updated_at: "2026-12-10"
 
@@ -44,7 +44,7 @@ evaluation_metrics:
 
 gates:
   gate1_topic_approved: true
-  gate2_dry_run_approved: false
+  gate2_dry_run_approved: true
   gate3_pdf_verified: false
   gate4_interview_prep_done: false
 
@@ -55,6 +55,6 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "【Gate 2 审批中】Colab 免费 T4 实机 vLLM --enable-prefix-caching 冒烟已 0 报错跑通并释放 T4 避免空耗 CU；等用户拍板确认后切 Colab Ultra A100（USE_DRIVE=True, RUN_FULL=True, AUTO_UNASSIGN=True）跑 7B+14B 全量"
-  - "同步用 <=250 CNY 商用 API（DeepSeek / Anthropic / OpenAI / Qwen）抓真实 usage block 核验账单误差 < 1%"
-  - "将全量实机结果与 sim_suite_results.jsonl 交由 academic-plotting 生成全套矢量 PDF 图与 LaTeX 表格，启动 P3 成稿"
+  - "【P2 执行中】在 Colab Ultra A100 运行 notebooks/colab_runner.ipynb 全量实验（Qwen2.5-7B 双负载 w1_coding+w5_volatile_large + Qwen2.5-14B w1_coding），增量落盘 Google Drive 并自动释放 GPU"
+  - "拉回 Google Drive 全量 JSONL 到本地 data/results_vllm_a100.jsonl，生成主表与矢量图，进入 P3 成稿"
+  - "可选并行：用 <=250 CNY 商用 API（DeepSeek / Anthropic / OpenAI / Qwen）抓真实 usage block 核验账单误差 < 1%"

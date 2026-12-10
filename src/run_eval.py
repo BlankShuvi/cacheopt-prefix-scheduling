@@ -37,8 +37,8 @@ from cacheopt import (
 )
 
 
-def load_completed_keys(output_path: Path) -> set[tuple[str, str, str]]:
-    completed: set[tuple[str, str, str]] = set()
+def load_completed_keys(output_path: Path) -> set[tuple[str, str, str, str]]:
+    completed: set[tuple[str, str, str, str]] = set()
     if not output_path.exists():
         return completed
     with output_path.open("r", encoding="utf-8") as f:
@@ -49,7 +49,12 @@ def load_completed_keys(output_path: Path) -> set[tuple[str, str, str]]:
             try:
                 rec = json.loads(line)
                 if rec.get("error") is None:
-                    completed.add((str(rec["sample_id"]), str(rec["model"]), str(rec["condition"])))
+                    completed.add((
+                        str(rec["sample_id"]),
+                        str(rec["model"]),
+                        str(rec.get("workload", "w1_coding")),
+                        str(rec["condition"]),
+                    ))
             except json.JSONDecodeError:
                 continue
     return completed
@@ -102,23 +107,38 @@ def _scrape_vllm_prefix_hits(base_url: str) -> int | None:
     return None
 
 
+WORKLOAD_SPECS: Dict[str, List[Tuple[str, int, float]]] = {
+    "w1_coding": [
+        ("sys_prompt", 500, 0.00),
+        ("core_tools", 700, 0.00),
+        ("session_meta", 120, 0.10),
+        ("repo_map", 3200, 0.16),
+        ("rag_docs", 1600, 0.25),
+        ("live_logs", 2400, 0.88),
+    ],
+    "w5_volatile_large": [
+        ("sys_prompt", 500, 0.00),
+        ("core_tools", 700, 0.00),
+        ("session_meta", 120, 0.08),
+        ("repo_map", 2600, 0.14),
+        ("rag_docs", 1600, 0.22),
+        ("live_logs", 4200, 0.88),
+    ],
+}
+
+
 def build_episode_turns(
     episode_idx: int,
     n_turns: int,
     scale_tokens: float = 1.0,
     seed: int = 42,
     isolation_tag: str = "",
+    workload: str = "w1_coding",
 ) -> List[Dict[str, Any]]:
     """Build deterministic multi-turn coding/ops episode with ground-truth facts across blocks."""
     rng = random.Random(seed + episode_idx * 997)
-    specs = [
-        ("sys_prompt", int(500 * scale_tokens), 0.00),
-        ("core_tools", int(700 * scale_tokens), 0.00),
-        ("session_meta", int(120 * scale_tokens), 0.10),
-        ("repo_map", int(3200 * scale_tokens), 0.16),
-        ("rag_docs", int(1600 * scale_tokens), 0.25),
-        ("live_logs", int(2400 * scale_tokens), 0.88),
-    ]
+    base_specs = WORKLOAD_SPECS[workload]
+    specs = [(bid, int(sz * scale_tokens), p) for bid, sz, p in base_specs]
 
     vers = {bid: 0 for bid, _, _ in specs}
     fact_vals = {
@@ -300,6 +320,7 @@ def run_episode(
     scale_tokens: float,
     seed: int,
     shared_middleware: CacheOptMiddleware | None,
+    workload: str = "w1_coding",
 ) -> Dict[str, Any]:
     prov = PROVIDERS[provider_key]
     turns = build_episode_turns(
@@ -307,7 +328,8 @@ def run_episode(
         n_turns=n_turns,
         scale_tokens=scale_tokens,
         seed=seed,
-        isolation_tag=condition,
+        isolation_tag=f"{workload}-{condition}",
+        workload=workload,
     )
     if shared_middleware is not None:
         shared_middleware.start_session(turns[0]["blocks"])
@@ -387,9 +409,13 @@ def run_episode(
         conv_history.append({"role": "assistant", "content": ans})
 
     hit_rate = round(100.0 * total_cached / max(1, total_prompt), 2)
+    sorted_ttft = sorted(ttfts)
+    p50_idx = len(sorted_ttft) // 2
+    p95_idx = min(len(sorted_ttft) - 1, int(0.95 * (len(sorted_ttft) - 1)))
     return {
         "sample_id": f"ep_{episode_idx:04d}",
         "model": model,
+        "workload": workload,
         "condition": condition,
         "backend": backend,
         "provider_pricing": provider_key,
@@ -401,6 +427,9 @@ def run_episode(
         "output_tokens": total_out,
         "cost_usd": round(sim_cost_usd, 6),
         "avg_ttft_ms": round(sum(ttfts) / len(ttfts), 2),
+        "p50_ttft_ms": round(sorted_ttft[p50_idx], 2),
+        "p95_ttft_ms": round(sorted_ttft[p95_idx], 2),
+        "per_turn_ttft_ms": [round(x, 2) for x in ttfts],
         "latency_ms": round(sum(latencies) / len(latencies), 2),
         "last_expected": turns[-1]["expected"],
         "last_answer": conv_history[-1]["content"][:64] if conv_history else "",
@@ -420,6 +449,7 @@ def main() -> None:
         help="One of naive_order|static_first|size_desc|cacheopt_oracle|cacheopt_online|all",
     )
     parser.add_argument("--backend", type=str, default="mock", choices=["mock", "vllm", "openai_compatible"])
+    parser.add_argument("--workload", type=str, default="w1_coding", choices=sorted(WORKLOAD_SPECS))
     parser.add_argument("--provider", type=str, default="anthropic_sonnet55", choices=sorted(PROVIDERS))
     parser.add_argument("--base-url", type=str, default="http://localhost:8000/v1")
     parser.add_argument("--api-key", type=str, default=os.environ.get("OPENAI_API_KEY", "EMPTY"))
@@ -450,7 +480,7 @@ def main() -> None:
             shared_mw = CacheOptMiddleware(provider_key=args.provider) if cond == "cacheopt_online" else None
             for ep in range(n_episodes):
                 sid = f"ep_{ep:04d}"
-                key = (sid, args.model, cond)
+                key = (sid, args.model, args.workload, cond)
                 if key in completed:
                     continue
                 try:
@@ -466,11 +496,13 @@ def main() -> None:
                         scale_tokens=args.scale_tokens,
                         seed=args.seed,
                         shared_middleware=shared_mw,
+                        workload=args.workload,
                     )
                 except Exception as exc:  # noqa: BLE001
                     rec = {
                         "sample_id": sid,
                         "model": args.model,
+                        "workload": args.workload,
                         "condition": cond,
                         "backend": args.backend,
                         "score": None,
@@ -481,10 +513,10 @@ def main() -> None:
                 fout.flush()
                 ran += 1
                 if rec.get("error"):
-                    print(f"[ERR] {sid} | {cond}: {rec['error']}", flush=True)
+                    print(f"[ERR] {args.workload} | {sid} | {cond}: {rec['error']}", flush=True)
                 else:
                     print(
-                        f"[OK] {sid} | {cond:16s} | acc={rec['score']*100:5.1f}% "
+                        f"[OK] {args.workload} | {sid} | {cond:15s} | acc={rec['score']*100:5.1f}% "
                         f"| hit={rec['cache_hit_rate_pct']:5.1f}% | ttft={rec['avg_ttft_ms']:6.1f}ms "
                         f"| cost=${rec['cost_usd']:.5f}",
                         flush=True,
