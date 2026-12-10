@@ -30,6 +30,17 @@
     - `anchored_k20`：均值 **+10.32%**，最坏 **+52.34%**；
     - **`cacheopt_pricing_dp`**：均值 **-0.27%**（平均优于每格最优固定周期！），最坏仅 **+0.85%**。
 
-## 二、待实测证据（Gate 2 → P2 阶段补齐）
-- Colab vLLM（`--enable-prefix-caching`，Qwen2.5-7B / 14B）真实流式 **TTFT (ms)** 降幅与端到端任务准确率（验证重排块序对大模型/小模型精度无显著折损）。
+## 二、Gate 2 真实 GPU 硬件冒烟证据（Colab Tesla T4 + vLLM `--enable-prefix-caching`，`manuscript/tables/dry_run_t4_vllm.tex`）
+- **Finding 5（真实 vLLM 引擎实测：零先验在线调度 1 局收敛至 Oracle，真实 TTFT 与账单同步下降）**：
+  - 数据源：Colab Tesla T4（15 GB VRAM）实测 `Qwen/Qwen2.5-3B-Instruct`（`--enable-prefix-caching --dtype half`，5 episodes × 6 turns × 5 conditions = 150 次真实流式推理，0 报错，`scale_tokens=0.25`，命中数取自 vLLM `/metrics` `vllm:prefix_cache_hits_total` 精确引擎增量）。
+  - 5 条件聚合结果：
+    - `naive_order`：Acc **80.0%**，Hit **7.0%**，Avg TTFT **2194.2 ms**，Cost **$0.0388**
+    - `size_desc`：Acc **86.7%**，Hit **34.2%**，Avg TTFT **1869.3 ms**，Cost **$0.0285**
+    - `static_first`：Acc **96.7%**，Hit **35.2%**，Avg TTFT **1799.5 ms**，Cost **$0.0282**
+    - `cacheopt_online`：Acc **93.3%**，Hit **38.3%**，Avg TTFT **1747.7 ms**，Cost **$0.0271**（冷启动 `ep_0000` 命中 16.3%，从 `ep_0001` 起后 4 局稳态命中 **43.8%** 与 Oracle **43.8%** 完全一致，稳态 TTFT **1628.1 ms**）
+    - `cacheopt_oracle`：Acc **90.0%**，Hit **42.3%**，Avg TTFT **1670.8 ms**，Cost **$0.0255**（相对 `naive_order` 降 TTFT **-23.9%** / 省费 **-34.3%**；相对 `static_first` 降 TTFT **-7.2%** / 省费 **-9.6%**）
+  - 科学审慎说明：3B 小模型在仅 $N=5$ 局（30 轮）上各组准确率波动 1–2 题（90.0%–96.7%），需在 Gate 2 批准后的 Colab Ultra A100 全量实验（`Qwen2.5-7B` + `14B`，$N=25 \times 14 = 350$ 轮/条件）上做严格配对统计检验（McNemar / Bootstrap CI）。
+
+## 三、待实测证据（Gate 2 批准 → P2 阶段补齐）
+- Colab Ultra A100 全量 vLLM 实测（`Qwen2.5-7B-Instruct` + `Qwen2.5-14B-Instruct`，`scale_tokens=1.0`，25 episodes × 14 turns × 5 conditions），落盘 Google Drive 原始 JSONL 并输出置信区间。
 - ≤¥250 商业 API（DeepSeek / Anthropic / OpenAI / Qwen）真实 usage block 账单核对（验证计费模型与实付误差 < 1%）。

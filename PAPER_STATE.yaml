@@ -15,7 +15,7 @@ target_venues:
 compute_budget:
   platform: "Phase-0 Zero-Cost 5-Provider Exact Billing Simulator -> Google Colab Ultra (vLLM Prefix Caching A100/L4) + Commercial API Control Group (<= 250 CNY)"
   drive_output_dir: "/content/drive/MyDrive/paper_runs/01-cacheopt-prefix-scheduling"
-  dry_run_passed: false
+  dry_run_passed: true
 
 research_questions:
   - "RQ1 (Optimal Dynamic Block Ordering): In multi-turn agents with heterogeneous mutable context blocks (size s_i, mutation rate p_i), how much real billed input cost and KV recomputation does the exact Odds-to-Size ordering (rho_i = p_i / (s_i * (1 - p_i))) and its hysteresis-guarded online estimator save over the industry-standard Static-First heuristic (sorting by p_i alone) and naive defaults?"
@@ -55,6 +55,6 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "【Gate 2】用户在免费 Colab T4/L4 运行 notebooks/colab_runner.ipynb Cell 1-4（vLLM --enable-prefix-caching --dry-run），确认 0 报错与真实 TTFT/准确率"
-  - "通过 Gate 2 后切 Colab Ultra A100 跑全量 vLLM 实测（7B + 14B），并用 <=250 CNY 商用 API 抓真实 usage block 核验账单误差 < 1%"
-  - "将 sim_suite_results.jsonl 与真实硬件/API 结果交由 academic-plotting 生成出版级矢量 PDF 图，启动 P3 成稿"
+  - "【Gate 2 审批中】Colab 免费 T4 实机 vLLM --enable-prefix-caching 冒烟已 0 报错跑通并释放 T4 避免空耗 CU；等用户拍板确认后切 Colab Ultra A100（USE_DRIVE=True, RUN_FULL=True, AUTO_UNASSIGN=True）跑 7B+14B 全量"
+  - "同步用 <=250 CNY 商用 API（DeepSeek / Anthropic / OpenAI / Qwen）抓真实 usage block 核验账单误差 < 1%"
+  - "将全量实机结果与 sim_suite_results.jsonl 交由 academic-plotting 生成全套矢量 PDF 图与 LaTeX 表格，启动 P3 成稿"

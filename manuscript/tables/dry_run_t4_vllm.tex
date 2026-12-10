@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llccccc}
+\toprule
+Model & Condition & N & Acc (\%) & Hit (\%) & Avg TTFT (ms) & Cost (\$) \\
+\midrule
+Qwen/Qwen2.5-3B-Instruct & naive\_order & 5 & 80.0 & 7.0 & 2194.2 & 0.0388 \\
+Qwen/Qwen2.5-3B-Instruct & static\_first & 5 & 96.7 & 35.2 & 1799.5 & 0.0282 \\
+Qwen/Qwen2.5-3B-Instruct & size\_desc & 5 & 86.7 & 34.2 & 1869.3 & 0.0285 \\
+Qwen/Qwen2.5-3B-Instruct & cacheopt\_online & 5 & 93.3 & 38.3 & 1747.7 & 0.0271 \\
+Qwen/Qwen2.5-3B-Instruct & cacheopt\_oracle & 5 & 90.0 & 42.3 & 1670.8 & 0.0255 \\
+\bottomrule
+\end{tabular}
+\caption{Gate 2 live Tesla T4 GPU + vLLM (\texttt{--enable-prefix-caching}) dry-run results (5 episodes $\times$ 6 turns per condition, \texttt{scale\_tokens=0.25}, commit \texttt{d17873a}), generated directly from raw JSONL logs.}
+\label{tab:dry_run_t4_vllm}
+\end{table}
