@@ -2,6 +2,17 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-10 — P2/P3 并行推进：RQ4 全套消融 + 3 张出版级矢量图 + 14 页零警告初稿 PDF 编通
+- **Colab 高阶 GPU 并发阻塞定位（不碰 Paper 03 正在跑的实验）**：
+  - 尝试在 Colab Pro+（余额 2493.28 CU）为 `cacheopt-prefix-scheduling` 申请 A100 / H100 / G4 / L4 均回落至 T4；只读核查发现另一标签页 `03-neuro-symbolic-pr-queue` 正在占用唯一高阶 GPU 并发槽跑 `Qwen2.5-Coder-14B-Instruct-AWQ`（未触碰），已立即释放 `cacheopt` 的 T4 运行时防空耗 CU。
+- **零 GPU 高价值并行推进（已完成并验证）**：
+  - `src/run_rq4_ablations.py` → `data/rq4_ablations.jsonl`（35 条记录）：完成 Exp 4A（滞后守卫消融：砍掉 89% 局内震荡）、Exp 4B（相关变异压测：$\rho_{\mathrm{corr}}\le 0.75$ 零遗憾，$\rho=1.0$ 最坏仅 +0.39%）、Exp 4C（跨 3 家服务商步长交点 $T^*$：短程 0.00% 遗憾，长程省 21.3%–68.5%）。
+  - 3 张出版级矢量 PDF 图（均经 `read_file` 视觉核验零重叠）：`figures/fig_architecture.pdf`、`figures/fig_sim_overview.pdf`、`figures/fig_rq4_ablations.pdf`。
+  - 5 张脚本直出零幻觉 LaTeX 表：`sim_ordering.tex`、`sim_breakpoints.tex`、`sim_compaction_grid.tex`、`rq4_correlation.tex`、`dry_run_t4_vllm.tex`。
+  - 15 条 100% 经 `arxiv` MCP `export_citations` 核验的 BibTeX 写入 `manuscript/references.bib`。
+  - 完成完整 14 页论文初稿 `manuscript/main.tex`（含附录 3 条定理完整数学证明），本地 TinyTeX `pdflatex + bibtex` 编出 `manuscript/main.pdf`（**0 警告、0 未定义引用、0 Overfull hbox**）。
+- **下一步**：待 `03-neuro-symbolic-pr-queue` 释放 Colab 高阶 GPU 并发槽后，一键启动 `notebooks/colab_runner.ipynb`（已配好 A100/H100 全量 7B 双负载 + 14B + 自动释放 GPU），将 `main_results_vllm_a100.tex` 插入 §6.6 即可进入 P4 润色冷审。
+
 ## 2026-12-10 — Colab Tesla T4 实机 vLLM Gate 2 冒烟 0 报错通过（已释放 T4 防空耗 CU）
 - **实机环境与提交**：Google Colab Tesla T4（15 GB VRAM, `sm_75`），`Qwen/Qwen2.5-3B-Instruct` + `vllm serve --enable-prefix-caching --dtype half --max-model-len 8192 --enforce-eager`，仓库 `BlankShuvi/cacheopt-prefix-scheduling` 提交 `d17873a`。
 - **实机排障与修复（冒烟拦截了 4 个真硬件坑）**：

@@ -39,8 +39,12 @@
     - `static_first`：Acc **96.7%**，Hit **35.2%**，Avg TTFT **1799.5 ms**，Cost **$0.0282**
     - `cacheopt_online`：Acc **93.3%**，Hit **38.3%**，Avg TTFT **1747.7 ms**，Cost **$0.0271**（冷启动 `ep_0000` 命中 16.3%，从 `ep_0001` 起后 4 局稳态命中 **43.8%** 与 Oracle **43.8%** 完全一致，稳态 TTFT **1628.1 ms**）
     - `cacheopt_oracle`：Acc **90.0%**，Hit **42.3%**，Avg TTFT **1670.8 ms**，Cost **$0.0255**（相对 `naive_order` 降 TTFT **-23.9%** / 省费 **-34.3%**；相对 `static_first` 降 TTFT **-7.2%** / 省费 **-9.6%**）
-  - 科学审慎说明：3B 小模型在仅 $N=5$ 局（30 轮）上各组准确率波动 1–2 题（90.0%–96.7%），需在 Gate 2 批准后的 Colab Ultra A100 全量实验（`Qwen2.5-7B` + `14B`，$N=25 \times 14 = 350$ 轮/条件）上做严格配对统计检验（McNemar / Bootstrap CI）。
 
-## 三、待实测证据（Gate 2 批准 → P2 阶段补齐）
-- Colab Ultra A100 全量 vLLM 实测（`Qwen2.5-7B-Instruct` + `Qwen2.5-14B-Instruct`，`scale_tokens=1.0`，25 episodes × 14 turns × 5 conditions），落盘 Google Drive 原始 JSONL 并输出置信区间。
+## 三、RQ4 边界条件与消融发现（数据真源：`data/rq4_ablations.jsonl`，图：`figures/fig_rq4_ablations.pdf`）
+- **Finding 6（Exp 4A 重排滞后守卫消融）**：去掉守卫（`h=0`）导致每 2 局触发 **10.14** 次局内震荡重排（自毁 4,830 tokens）；完全禁止局内重排（`inter_sess_only`）导致冷启动 S0 锁定劣序（$0.8353，比 `static_first` 贵 +35.7%）；默认守卫 `h=1.6` 将局内重排砍掉 **89%**（10.14 → 1.12），稳态 S1 达 **$0.5861**（距 Oracle $0.5824 仅 0.6%）。
+- **Finding 7（Exp 4B 打破独立性假设：块变异相关压测）**：保持边缘变异率固定（$p_{\mathrm{meta}}=0.12, p_{\mathrm{repo}}=0.18$），将条件相关性 $\rho_{\mathrm{corr}}$ 从 `0.00` 扫到 `1.00`，定理 1 在 $\rho_{\mathrm{corr}} \le 0.75$ 内相对暴力相关最优 **遗憾率恒为 0.00%** 且仍严格优于 `static_first`（-1.14% ~ -5.83%）；即使在极端完全嵌套（$\rho_{\mathrm{corr}}=1.00$）下最坏遗憾率也仅 **+0.39%**。
+- **Finding 8（Exp 4C 有限步长交点 $T^*$ 跨服务商检验）**：在 $\bar{u}=2500$ 下，固定 `k=10` 在 DeepSeek 50× 折扣短程任务上倒亏 **+14.84%**（$T=15$）与 **+13.91%**（$T=25$）；`CacheOpt` 有限步长盈利守卫在所有短程 $T < T^*$ 上精确保持 **0.00% 遗憾**，长程 $T=100$ 自动切换并省费 **-21.33%**（DeepSeek）、**-51.39%**（Claude Sonnet）与 **-68.50%**（GLM-5.3）。
+
+## 四、待实测证据（待 Paper 03 释放 Colab 高阶 GPU 并发槽后补齐）
+- Colab Ultra A100/H100 全量 vLLM 实测（`Qwen2.5-7B-Instruct` 双负载 `w1_coding` + `w5_volatile_large` + `Qwen2.5-14B-Instruct`，`scale_tokens=1.0`，配对 95% Bootstrap CI），落盘 Google Drive 原始 JSONL 并插入 `manuscript/main.tex` §6.6。
 - ≤¥250 商业 API（DeepSeek / Anthropic / OpenAI / Qwen）真实 usage block 账单核对（验证计费模型与实付误差 < 1%）。

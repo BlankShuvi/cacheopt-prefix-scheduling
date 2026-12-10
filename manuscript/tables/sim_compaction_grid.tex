@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Compaction Policy & Mean Regret (\%) & Max Regret (\%) & Avg. Compactions \\
+\midrule
+No Compaction (Append-Only) & +61.63\% & +217.29\% & 0.00 \\
+Anchored Fixed $k=5$ & +15.95\% & +61.67\% & 11.00 \\
+Anchored Fixed $k=10$ & +5.08\% & +24.62\% & 5.00 \\
+Anchored Fixed $k=20$ & +10.32\% & +52.34\% & 2.00 \\
+\textbf{CacheOpt Pricing DP (Thm. 3)} & \textbf{-0.27\%} & \textbf{+0.85\%} & 4.23 \\
+\bottomrule
+\end{tabular}
+\caption{Experiment 3: Aggregated regret across the 18-cell 2D grid (6 real 2026 provider price cards $\times$ growth $\bar{u}\in\{500, 2500, 8000\}$ tok/turn, $T=60$, 60 runs/cell) relative to the per-cell oracle fixed policy.}
+\label{tab:exp3_compaction}
+\end{table}

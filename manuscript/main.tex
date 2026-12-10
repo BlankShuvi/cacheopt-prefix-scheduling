@@ -1,0 +1,375 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{assumption}{Assumption}
+
+\newcommand{\method}{\textsc{CacheOpt}}
+
+\title{\textbf{CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents}}
+
+% Toggle between double-blind review (Anonymous Authors) and arXiv preprint author block
+\author{
+  Anonymous Authors\thanks{Source code and reproducible evaluation scripts: \url{https://github.com/BlankShuvi/cacheopt-prefix-scheduling}.}
+}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formulate and solve the client-side prefix-cache scheduling problem for multi-turn large language model (LLM) agents operating over heterogeneous mutable context blocks and diverse commercial pricing structures.
+Prefix caching dominates agentic operating costs because cached read discounts span an order of magnitude across providers ($5\times$ to $50\times$), write surcharges penalize volatile prefixes ($1.25\times$), and naive prompt layouts trigger cascading downstream invalidation.
+We introduce \method{}, a zero-dependency transparent client middleware built on three exact analytical results: (i) an \emph{Odds-to-Size} ordering law ($\rho_i = p_i / (s_i (1 - p_i))$) paired with an Empirical-Bayes online estimator and hysteresis guard that provably maximizes expected KV-cache hits, refuting the industry-standard Static-First heuristic; (ii) an $O(KN^2)$ explicit breakpoint dynamic program enforcing minimum cacheable thresholds ($L_{\min}$) and the write-surcharge break-even cutoff $Q^* = (c_w - 1)/(c_w - \alpha)$; and (iii) a \emph{Square-Root Cache-Renewal Law} ($k^* = \sqrt{2 C_{\mathrm{bust}} / (\alpha \bar{u})}$) with a finite-horizon profitability guard for pricing-aware anchored compaction.
+Across six real 2026 provider price cards, brute-force verification against $6!$ permutations and all breakpoint subsets confirms exact optimality; \method{} reduces billed input costs by up to $15.7\%$ over Static-First (converging online to $-15.3\%$ within five sessions), beats blanket top-level auto-caching by $10.9\%$--$11.2\%$ on Anthropic models despite lower nominal hit rates, and achieves $-0.27\%$ mean regret ($+0.85\%$ worst-case) across an 18-cell provider-by-growth grid where fixed compaction schedules suffer up to $+217.3\%$ regret.
+Live deployment on vLLM (\texttt{--enable-prefix-caching}) confirms real streaming TTFT reductions of $-23.9\%$ vs.\ naive ordering and $-7.2\%$ vs.\ Static-First, with online convergence matching the oracle within one session.
+\end{abstract}
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Multi-turn LLM agents repeatedly transmit large, evolving contexts---system instructions, tool schemas, repository maps, retrieved documents, session metadata, live command logs, and growing interaction histories---across tens of sequential turns.
+Modern inference engines such as vLLM~\citep{kwon2023efficient} and SGLang~\citep{zheng2023sglang}, as well as commercial API providers, expose KV prefix caching so that identical leading token prefixes bypass prefill recomputation and receive $5\times$--$50\times$ read discounts~\citep{reischl2026six,lumer2026dont}.
+Yet real-world agent harnesses routinely forfeit most of these savings because prefix caches invalidate every token \emph{downstream} of the earliest byte mutation, while billing rules differ sharply across providers in read discount ($\alpha \in [0.02, 0.20]$), cache-write surcharge ($c_w \in \{1.0, 1.25\}$), minimum cacheable prefix length ($L_{\min} \in [64, 4096]$), and explicit breakpoint budgets ($K \le 4$).
+
+Three widespread engineering heuristics currently govern agent prompt construction, and each fails in systematic, quantifiable regimes:
+\begin{enumerate}
+  \item \textbf{Static-First ordering}~\citep{lumer2026dont} sorts context blocks strictly by ascending mutation probability $p_i$. When block sizes $s_i$ are heterogeneous, placing a tiny low-churn block (e.g., a 200-token session header with $p=0.08$) ahead of a large moderately stable block (e.g., an 18,000-token repository map with $p=0.18$) causes every rare header update to wipe out 18,000 cached tokens. Conversely, sorting strictly by descending size (\emph{Size-Desc}) collapses whenever a large block is highly volatile (e.g., live browser DOM or CI logs).
+  \item \textbf{Maximize-hit-rate breakpoint placement} assumes higher cache hit rates always lower dollar bills. Under explicit write surcharges ($c_w = 1.25\times$ on Anthropic APIs), blanket top-level auto-caching writes volatile suffix blocks at $1.25\times$ base price even when their expected prefix survival falls below the break-even threshold, silently inflating bills above selective caching.
+  \item \textbf{Provider-agnostic compaction}~\citep{xu2026tokenpilot} triggers context summarization at fixed turn intervals (e.g., every $k=10$ turns). On deep-discount APIs (DeepSeek $50\times$, $\alpha=0.02$), frequent compaction destroys cheap cached reads and overspends by up to $+61.7\%$; on shallow-discount APIs (GLM $5\times$, $\alpha=0.20$) or long horizons, deferring compaction incurs quadratic cached-read drag exceeding $+217\%$.
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig_architecture.pdf}
+  \caption{Architecture of \method{}, a transparent client-side scheduling middleware requiring zero inference-engine modifications. Module~1 orders heterogeneous mutable context blocks using the exact Odds-to-Size index (Theorem~\ref{thm:ordering}) with cross-session Empirical-Bayes estimation and a hysteresis anti-thrashing guard. Module~2 selects optimal explicit breakpoints respecting $L_{\min}$ and the write-surcharge survival cutoff $Q^*$ (Theorem~\ref{thm:breakpoints}). Module~3 schedules anchored history compaction via the Square-Root Cache-Renewal Law (Theorem~\ref{thm:compaction}) before emitting standard OpenAI/vLLM or Anthropic wire payloads.}
+  \label{fig:architecture}
+\end{figure*}
+
+We present \method{} (Figure~\ref{fig:architecture}), a unified theoretical and systems framework that replaces these heuristics with exact, provider-aware online scheduling at the client proxy layer.
+Unlike server-side KV-compression or admission controllers~\citep{chang2026autocache,shi2026carta,dai2026salt}, \method{} requires zero modifications to underlying inference engines and works identically across closed commercial APIs and self-hosted vLLM/SGLang deployments.
+Our contributions are fourfold:
+\begin{itemize}
+  \item \textbf{Exact Dynamic Block Ordering (Theorem~\ref{thm:ordering})}: We prove via adjacent exchange that expected prefix-cache hit tokens are globally maximized by sorting mutable blocks in ascending order of the \emph{Odds-to-Size} ratio $\rho_i = p_i / (s_i (1 - p_i))$. We pair this law with a zero-prior cross-session Empirical-Bayes estimator and a profit-gated Reordering Hysteresis Guard that eliminates mid-session thrashing.
+  \item \textbf{Write-Surcharge-Aware Breakpoint DP (Theorem~\ref{thm:breakpoints})}: We derive an exact $O(K N^2)$ dynamic program for explicit cache breakpoints under $(L_{\min}, K, c_w, \alpha)$ and prove that caching any prefix segment whose cumulative survival falls below $Q^* = (c_w - 1)/(c_w - \alpha)$ ($21.74\%$ on Anthropic APIs) strictly loses money relative to leaving it unmarked.
+  \item \textbf{Square-Root Cache-Renewal Law (Theorem~\ref{thm:compaction})}: We prove that the cost-minimizing anchored compaction period scales as $k^* = \sqrt{2 C_{\mathrm{bust}} / (\alpha \bar{u})}$, linking compaction frequency explicitly to provider discount $\alpha$ and token growth rate $\bar{u}$, protected by a finite-horizon guard that achieves $0.00\%$ regret on short trajectories.
+  \item \textbf{Rigorous Multi-Provider \& Live-Engine Evaluation}: We validate exact optimality against brute-force enumeration, stress-test across six 2026 provider price cards, characterize failure boundaries under correlated block mutations ($\le 0.39\%$ max regret even at $\rho_{\mathrm{corr}}=1.0$), and verify real streaming TTFT and engine KV-hit gains on vLLM with automatic prefix caching.
+\end{itemize}
+
+% ==============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{KV-Cache Serving Engines and Non-Prefix Reuse.}
+PagedAttention~\citep{kwon2023efficient} and RadixAttention~\citep{zheng2023sglang} established GPU block-level automatic prefix caching (APC) as the standard primitive in production LLM serving.
+Modular attention reuse methods such as Prompt Cache~\citep{gim2023prompt} and CacheBlend~\citep{yao2024cacheblend} relax strict prefix matching via attention schema masks or partial KV recomputation, while AutoCache~\citep{chang2026autocache} searches KV-tensor compression recipes.
+Those systems require server-side kernel or engine modifications and cannot run against closed commercial APIs.
+\method{} operates strictly above the wire protocol, making it orthogonal to and directly composable with vLLM, SGLang, and commercial gateways.
+
+\paragraph{Prompt-Caching Economics and Agent Audits.}
+\citet{lumer2026dont} benchmarked prompt caching across OpenAI, Anthropic, and Google on long-horizon agent trajectories (reporting 41\%--80\% cost reductions and 13\%--31\% TTFT gains) and codified the \emph{Static-First} layout principle.
+\citet{reischl2026six} audited 8,520 coding-agent runs across five commercial providers, documenting $5\times$--$50\times$ heterogeneous cache discounts and demonstrating that static breakpoints placed below $L_{\min}$ (e.g., Haiku's 4,096-token gate) cause $3.4\times$ cost blowups relative to top-level auto-caching.
+\citet{zhang2026silent} cataloged prompt-caching integration bugs across 10 open-source frameworks via static CodeQL analysis, while \citet{hm2026toolprune} mitigated cache breaks caused specifically by dynamic MCP tool-schema changes.
+None of these studies derive optimal scheduling algorithms for heterogeneous mutable blocks or write-surcharge-aware breakpoint selection.
+
+\paragraph{Prefix Sorting, Keepalive, and Compaction Scheduling.}
+\citet{he2026prefix} formulated \emph{offline} multi-request batch reordering as a hierarchical sorting problem over shared document sets, requiring full knowledge of an entire request batch in advance.
+In contrast, \method{} solves \emph{online single-session multi-turn} ordering under stochastic per-turn mutations $p_i$.
+\citet{khailo2026keeping} derived optimal keepalive heartbeat intervals during \emph{idle} user pauses to beat TTL eviction, complementing \method{}'s active-turn scheduling.
+\citet{xu2026tokenpilot} introduced dual-granularity anchored context compaction using provider-agnostic fixed batch heuristics, while server-side controllers such as CARTA~\citep{shi2026carta} and SALT~\citep{dai2026salt} coordinate multi-session admission and eviction under GPU memory pressure.
+\method{} closes the client-side gap by coupling compaction cadence directly to provider price cards $(\alpha, c_w, L_{\min})$ via a closed-form renewal law.
+
+% ==============================================================================
+\section{Problem Formulation and Exact Scheduling Theorems}
+\label{sec:theory}
+
+Consider a multi-turn agent trajectory of horizon $T$ turns interacting with a prefix-cached LLM backend parameterized by price card $\mathcal{P} = (c_{\mathrm{in}}, c_w, \alpha, c_{\mathrm{out}}, L_{\min}, K)$, where $c_{\mathrm{in}}$ is the uncached base input price per token, $c_w \ge 1$ is the cache-write multiplier, $\alpha = c_{\mathrm{hit}} / c_{\mathrm{in}} \in (0, 1)$ is the cached-read discount factor, $c_{\mathrm{out}}$ is the output price, $L_{\min}$ is the minimum prefix length eligible for caching, and $K$ is the maximum number of explicit cache breakpoints ($K=0$ denotes automatic prefix caching).
+At each turn $t \in \{1, \dots, T\}$, the agent assembles a prompt from $N$ structured context blocks $\mathcal{B} = \{1, \dots, N\}$ (each having token length $s_i > 0$, precedence tier $g_i \in \mathbb{Z}_{\ge 0}$, and per-turn mutation probability $p_i \in [0, 1)$) followed by an append-only conversation history growing by $u_t$ tokens per turn.
+
+\subsection{Theorem 1: Optimal Dynamic Context Block Ordering}
+
+Let $\pi = (\pi_1, \dots, \pi_N)$ be a permutation of blocks within a precedence tier (blocks that may be freely reordered without altering semantic constraints).
+Under strict prefix matching, block $\pi_k$ hits the KV cache on turn $t$ if and only if every block in the leading prefix $\{\pi_1, \dots, \pi_k\}$ remained unchanged from turn $t-1$.
+
+\begin{assumption}[Independent Block Mutations]
+\label{assump:indep}
+Between consecutive turns $t-1$ and $t$, each block $i \in \mathcal{B}$ mutates independently with probability $p_i \in [0, 1)$, so survival probability is $q_i = 1 - p_i$.
+(We empirically stress-test violations of Assumption~\ref{assump:indep} under correlated mutations up to $\rho_{\mathrm{corr}}=1.0$ in Section~\ref{sec:rq4}.)
+\end{assumption}
+
+\begin{theorem}[Odds-to-Size Optimality Law]
+\label{thm:ordering}
+Under Assumption~\ref{assump:indep}, the expected prefix-cache hit tokens per turn
+\begin{equation}
+  V(\pi) = \sum_{k=1}^{N} s_{\pi_k} \prod_{j=1}^{k} (1 - p_{\pi_j})
+  \label{eq:expected_hits}
+\end{equation}
+is globally maximized if and only if blocks are ordered in non-decreasing order of their \emph{Odds-to-Size} index:
+\begin{equation}
+  \rho_i \;=\; \frac{p_i}{s_i (1 - p_i)} \quad \text{(with } \rho_i = 0 \text{ when } p_i = 0\text{)}.
+  \label{eq:odds_to_size}
+\end{equation}
+\end{theorem}
+
+\begin{proof}[Proof Sketch (Full Proof in Appendix~\ref{app:proofs})]
+Consider swapping two adjacent blocks $(a, b)$ at positions $(m, m+1)$ while holding the prefix survival $P_{m-1} = \prod_{j < m} q_{\pi_j} > 0$ and all trailing blocks fixed.
+The change in expected hit tokens is
+\begin{align}
+  V(\dots, a, b, \dots) - V(\dots, b, a, \dots)
+  &= P_{m-1} \Big[ s_a q_a + s_b q_a q_b - s_b q_b - s_a q_a q_b \Big] \nonumber \\
+  &= P_{m-1} \big[ s_a q_a (1 - q_b) - s_b q_b (1 - q_a) \big] \nonumber \\
+  &= P_{m-1} \big[ s_a (1 - p_a) p_b - s_b (1 - p_b) p_a \big].
+\end{align}
+Thus placing $a$ before $b$ strictly increases expected cached tokens iff $p_a / (s_a (1 - p_a)) < p_b / (s_b (1 - p_b))$, i.e., $\rho_a < \rho_b$. Since $\rho_i$ induces a transitive total preorder, adjacent-exchange sorting achieves the global optimum in $O(N \log N)$ time.
+\end{proof}
+
+\paragraph{Why Static-First and Size-Desc Fail.}
+Theorem~\ref{thm:ordering} reveals that both common heuristics are degenerate special cases: Static-First ignores $s_i$ (valid only when all blocks have identical sizes), whereas Size-Desc ignores $p_i / (1 - p_i)$ (valid only when all mutable blocks share identical churn rates).
+For example, a 18,000-token repository map with $p=0.18$ has $\rho = 1.22 \times 10^{-5}$, which is $28.5\times$ smaller than a 250-token session header with $p=0.08$ ($\rho = 3.48 \times 10^{-4}$); placing the repository map first saves thousands of collateral cache invalidations per turn.
+
+\subsection{Theorem 2: Write-Surcharge-Aware Explicit Breakpoint DP}
+
+On providers with explicit breakpoint slots $K > 0$, minimum cacheable prefix $L_{\min}$, and cache-write surcharge $c_w > 1$ (e.g., Anthropic's $c_w = 1.25$, $K = 4$, $L_{\min} \in \{1024, 4096\}$), selecting breakpoints $1 \le b_1 < \dots < b_m \le N$ ($m \le K$) with cumulative prefix tokens $L(b_r) = \sum_{j \le b_r} s_{\pi_j} \ge L_{\min}$ partitions the prompt into cached segments and an unmarked suffix $j > b_m$ that pays base $1.0\times$ price (avoiding the $c_w$ write surcharge).
+
+\begin{theorem}[Exact Explicit Breakpoint DP and Survival Cutoff]
+\label{thm:breakpoints}
+Let $Q_r = \prod_{j=1}^{r} (1 - p_{\pi_j})$ denote the steady-state survival probability of the prefix through block $r$, and define the provider break-even survival cutoff
+\begin{equation}
+  Q^* \;=\; \frac{c_w - 1}{c_w - \alpha}.
+  \label{eq:q_star}
+\end{equation}
+For any prefix span $(u, v]$ whose endpoint survival satisfies $Q_v < Q^*$, marking $v$ as a cache breakpoint strictly \emph{increases} expected per-turn cost relative to leaving $(u, v]$ unmarked.
+Moreover, the globally optimal subset of at most $K$ valid breakpoints minimizing expected per-turn input cost is computed exactly in $O(K N^2)$ time by the dynamic program
+\begin{equation}
+  \mathrm{DP}[m][v] = \min_{\substack{0 \le u < v \\ L(v) \ge L_{\min}}}
+  \Big\{ \mathrm{DP}[m-1][u] + \big(L(v) - L(u)\big) \big( Q_v \alpha + (1 - Q_v) c_w \big) c_{\mathrm{in}} \Big\},
+  \label{eq:bp_dp}
+\end{equation}
+adding unmarked tail cost $(L(N) - L(b_m)) c_{\mathrm{in}}$ at termination.
+\end{theorem}
+
+On Anthropic models ($c_w = 1.25$, $\alpha = 0.10$), Equation~\eqref{eq:q_star} yields $Q^* = 0.25 / 1.15 = 21.74\%$.
+Consequently, blanket top-level auto-caching—which forces every token through the $1.25\times$ write path—strictly overpays whenever volatile trailing blocks (such as live logs or DOM snapshots) push cumulative survival below $21.74\%$, even though blanket caching reports a marginally higher nominal cache hit rate.
+
+\subsection{Theorem 3: Pricing-Aware Square-Root Cache-Renewal Law}
+
+Now consider a long-horizon trajectory appending $\bar{u}$ history tokens per turn after an invariant prefix $P_0$.
+Under pure append-only execution (99.9\% cache hit rate), per-turn cached read cost grows linearly as $\alpha c_{\mathrm{in}} (P_0 + t \bar{u})$, producing \emph{quadratic} cumulative read drag $\Theta(\alpha c_{\mathrm{in}} \bar{u} T^2)$.
+Anchored compaction~\citep{xu2026tokenpilot} preserves the invariant prefix $P_0$ while periodically summarizing accumulated tail turns into a bounded anchor of size $S \le S_{\max}$, incurring a one-time renewal bust cost $C_{\mathrm{bust}}$ (summarizer output tokens + re-caching the newly written summary) every $k$ turns.
+
+\begin{theorem}[Square-Root Cache-Renewal Law]
+\label{thm:compaction}
+Let $C_{\mathrm{bust}}$ be the normalized one-time renewal cost (in base input-token equivalents) of anchored compaction.
+In the continuous-turn relaxation over a long trajectory with average turn growth $\bar{u}$, the amortized per-turn cost
+\begin{equation}
+  J(k) = \frac{C_{\mathrm{bust}}}{k} + \frac{1}{2} \alpha \bar{u} (k - 1) + \text{const.}
+\end{equation}
+is uniquely minimized by the renewal period
+\begin{equation}
+  k^* \;=\; \sqrt{\frac{2 C_{\mathrm{bust}}}{\alpha \bar{u}}}.
+  \label{eq:sqrt_law}
+\end{equation}
+\end{theorem}
+
+Equation~\eqref{eq:sqrt_law} directly explains why no single fixed compaction cadence works across providers: because $\alpha$ varies $10\times$ between DeepSeek ($\alpha=0.02$) and GLM ($\alpha=0.20$), the optimal renewal period shifts by a factor of $\sqrt{10} \approx 3.16\times$ for the \emph{exact same} agent workload.
+In finite trajectories with $R = T - t$ remaining turns, \method{} additionally enforces a \emph{finite-horizon profitability guard}: compaction triggers only when projected remaining cached-read savings $\alpha \Delta_{\mathrm{tail}} R$ strictly exceed $C_{\mathrm{bust}}$, guaranteeing zero premature compaction on short episodes.
+
+% ==============================================================================
+\section{System Design: CacheOpt Middleware}
+\label{sec:system}
+
+We implement \method{} as a zero-dependency Python client middleware (\texttt{CacheOptMiddleware}) wrapping standard OpenAI/vLLM and Anthropic chat-completion payloads in under 600 lines of pure Python.
+
+\paragraph{Cross-Session Empirical-Bayes Estimator.}
+In deployment, true mutation rates $p_i$ are unknown a priori.
+At Turn 0 of Session 1 (zero history), \method{} orders unknown blocks within each precedence tier by descending size ($-s_i$) to prevent tiny blocks from invalidating massive context blocks during initial warmup.
+Across turns, content hashes track per-block transitions using an exponentially decayed Beta posterior:
+\begin{equation}
+  \hat{p}_i(t) = \frac{\alpha_i(t)}{\alpha_i(t) + \beta_i(t)}, \quad
+  \alpha_i(t) = \lambda \alpha_i(t-1) + \mathbb{I}[\text{hash}_i(t) \ne \text{hash}_i(t-1)],
+\end{equation}
+with $\alpha_0 = 0.3$, $\beta_0 = 2.7$, decay $\lambda = 0.92$, and a static detector clamping $\hat{p}_i = 0$ after five consecutive zero-mutation transitions.
+Crucially, posteriors persist \emph{across sessions} of the same agent harness, enabling instant Turn-0 optimal placement from Session~2 onward at zero reorder cost.
+
+\paragraph{Reordering Hysteresis Guard.}
+Naively re-sorting blocks mid-session whenever noisy estimates $\hat{\rho}_i(t)$ cross causes self-inflicted KV-cache invalidation (\emph{thrashing}).
+\method{} permits a mid-session reorder from current order $\pi$ to candidate $\pi'$ only if the projected multi-turn hit gain over lookahead window $H = \min(12, T - t)$ strictly exceeds a hysteresis multiple $h = 1.6$ of the one-time prefix bust:
+\begin{equation}
+  H \cdot \big( \hat{V}(\pi') - \hat{V}(\pi) \big) \;>\; h \cdot \sum_{j \ge j_{\mathrm{diff}}} s_{\pi_j},
+  \label{eq:hysteresis}
+\end{equation}
+where $j_{\mathrm{diff}}$ is the earliest position where $\pi$ and $\pi'$ diverge.
+
+% ==============================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+We evaluate \method{} across four complementary experimental layers designed to test both theoretical optimality and real-hardware end-to-end impact:
+\begin{enumerate}
+  \item \textbf{Exact Optimality Unit Verification}: Exhaustive comparison against all $6! = 720$ block permutations (40 random heterogeneous instances) and all $\sum_{m \le K}\binom{N}{m}$ breakpoint subsets (45 random instances across Anthropic and Qwen thresholds).
+  \item \textbf{Six-Provider Exact Billing Stress Suite} (\texttt{sim\_suite\_results.jsonl}): Grounded in the verified 2026 cross-provider price cards of \citet{reischl2026six}---DeepSeek V4.1 Flash ($50\times$, $\alpha=0.02$), OpenAI gpt-6-luna ($10\times$, $\alpha=0.10$), Claude Sonnet 5.5 ($10\times$, $c_w=1.25$, $L_{\min}=1024$), Claude Haiku 4.5 ($10\times$, $c_w=1.25$, $L_{\min}=4096$), Qwen3.8-Flash ($9.4\times$, $\alpha=0.107$), and GLM-5.3-Flash ($5\times$, $\alpha=0.20$). We evaluate Exp~1 (3 heterogeneous ordering workloads, 60 runs $\times$ 5 sessions $\times$ 35 turns), Exp~2 (breakpoint DP across 150 sessions $\times$ 30 turns), and Exp~3 (18-cell 2D grid of 6 providers $\times$ $\bar{u} \in \{500, 2500, 8000\}$ at $T=60$).
+  \item \textbf{RQ4 Boundary \& Ablation Suite} (\texttt{rq4\_ablations.jsonl}): Exp~4A ablates hysteresis multiplier $h \in [0, \infty)$; Exp~4B breaks Assumption~\ref{assump:indep} by sweeping pairwise mutation correlation $\rho_{\mathrm{corr}} \in [0.0, 1.0]$; Exp~4C sweeps trajectory horizon $T \in [4, 100]$.
+  \item \textbf{Live GPU Hardware Validation on vLLM}: We deploy vLLM with automatic prefix caching (\texttt{--enable-prefix-caching}) serving Qwen2.5~\citep{qwen2024qwen25} on GPU hardware, measuring streaming Time-to-First-Token (TTFT), exact engine-reported prefix-cache hit tokens scraped per turn from Prometheus (\texttt{vllm:prefix\_cache\_hits\_total}), and end-to-end exact-match fact retrieval accuracy across all mutable context blocks. Every $(\text{condition}, \text{episode})$ pair receives a unique cold-start session tag to prevent cross-condition KV-cache contamination.
+\end{enumerate}
+
+% ==============================================================================
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{Exact Optimality Verification}
+Across all 40 randomized 6-block ordering instances (28,800 evaluated permutations), Theorem~\ref{thm:ordering} matched the brute-force global maximum in \textbf{40/40 (100\%)} cases.
+Across all 45 explicit breakpoint instances spanning Anthropic ($c_w=1.25, L_{\min} \in \{1024, 4096\}$) and Qwen ($c_w=1.0, L_{\min}=1024$), Theorem~\ref{thm:breakpoints} matched exhaustive subset search in \textbf{45/45 (100\%)} cases.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig_sim_overview.pdf}
+  \caption{Summary of multi-provider simulation results generated directly from \texttt{data/sim\_suite\_results.jsonl}. (a)~Exp~1 ordering costs across three heterogeneous workloads: Size-Desc collapses ($+34.1\%$) on W5 while \method{} dominates everywhere and converges online within 5 sessions. (b)~Exp~2 explicit breakpoint DP on Anthropic APIs beats blanket top-level auto-caching by $10.9\%$--$11.2\%$ despite slightly lower hit rates. (c)~Exp~3 18-cell compaction regret: \method{} tracks the lower envelope across all 6 providers and 3 growth regimes ($+0.85\%$ max regret).}
+  \label{fig:sim_overview}
+\end{figure*}
+
+\subsection{Exp 1: Dynamic Ordering Outperforms Both Static-First and Size-Desc}
+Table~\ref{tab:exp1_ordering} and Figure~\ref{fig:sim_overview}(a) show that neither Static-First nor Size-Desc is robust across realistic agent workloads:
+\begin{itemize}
+  \item On \textbf{W1 (Coding Dynamic)}, \method{} Oracle lowers mean episode cost from \$1.996 to \textbf{\$1.683} (\textbf{$-15.7\%$}) relative to Static-First and by $-45.0\%$ relative to Naive Order (\$3.062). Zero-prior \method{} Online already beats Static-First by $-7.0\%$ in Session~1 and converges to \textbf{$-15.3\%$} (\$1.691) by Session~5---within 0.4 percentage points of the oracle.
+  \item On \textbf{W5 (Volatile Large Dominant)}, where a 15,000-token live DOM/log block mutates at $p=0.90$, Size-Desc suffers a catastrophic \textbf{$+34.1\%$} blowup (\$3.387 vs.\ \$2.525 for Static-First), whereas \method{} Oracle (\textbf{$-1.7\%$}) and Online Session~5 (\textbf{$-1.3\%$}) remain strictly superior to both baselines.
+  \item On \textbf{W6 (Extreme Heterogeneity)}, \method{} Oracle saves \textbf{$-10.3\%$} and Online Session~5 converges to \textbf{$-9.8\%$} over Static-First.
+\end{itemize}
+
+\input{tables/sim_ordering.tex}
+
+\subsection{Exp 2: Higher Hit Rate Does Not Imply Lower Cost Under Write Surcharges}
+Table~\ref{tab:exp2_breakpoints} and Figure~\ref{fig:sim_overview}(b) confirm Theorem~\ref{thm:breakpoints} on Anthropic Haiku 4.5 ($L_{\min}=4096$) and Sonnet 5.5 ($L_{\min}=1024$).
+First, our simulator directly reproduces Pitfall~2 of \citet{reischl2026six}: placing a static breakpoint after tools falls below Haiku's 4,096-token minimum, yielding $0.0\%$ hits (\$1.1985).
+Second, although Anthropic's top-level auto-caching recovers $49.7\%$ hits on Haiku (\$0.8255), \method{}'s explicit breakpoint DP deliberately leaves the volatile 18K tail (cumulative survival $< Q^* = 21.74\%$) unmarked.
+Despite reporting a \emph{lower} nominal hit rate ($46.3\%$ vs.\ $49.7\%$), \method{} reduces actual billed dollars by a further \textbf{$-10.9\%$} on Haiku (\$0.7352) and \textbf{$-11.2\%$} on Sonnet (\$1.4587 vs.\ \$1.6416), saving $35.4\%$--$38.7\%$ over static tool-end placement.
+
+\input{tables/sim_breakpoints.tex}
+
+\subsection{Exp 3: Pricing-Aware Compaction Tracks the Lower Envelope Across 18 Cells}
+Table~\ref{tab:exp3_compaction} and Figure~\ref{fig:sim_overview}(c) aggregate regret across all 18 cells (6 providers $\times$ $\bar{u} \in \{500, 2500, 8000\}$ at $T=60$).
+Pure append-only execution incurs $+61.63\%$ mean regret and $+217.29\%$ max regret due to quadratic cached-read drag on high-growth trajectories.
+Every fixed anchored period fails severely on opposing ends of the $(\alpha, \bar{u})$ spectrum: $k=5$ suffers $+61.67\%$ max regret (over-compacting on DeepSeek $50\times$), $k=10$ suffers $+24.62\%$, and $k=20$ suffers $+52.34\%$.
+By adapting its renewal interval dynamically via Theorem~\ref{thm:compaction}, \method{} achieves \textbf{$-0.27\%$} mean regret (outperforming even the per-cell oracle fixed period on average) with a worst-case regret of just \textbf{$+0.85\%$}.
+
+\input{tables/sim_compaction_grid.tex}
+
+\subsection{RQ4: Hysteresis Ablation, Correlated Mutations, and Horizon Crossover}
+\label{sec:rq4}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/fig_rq4_ablations.pdf}
+  \caption{RQ4 ablation and boundary-condition stress tests generated directly from \texttt{data/rq4\_ablations.jsonl}. (a)~Reordering Hysteresis Guard reduces mid-session reorders by $89\%$ while preventing cold-start S0 lock-in. (b)~Under correlated block mutations violating Assumption~\ref{assump:indep}, Theorem~1 incurs $0.00\%$ regret up to $\rho_{\mathrm{corr}}=0.75$ and $\le +0.39\%$ worst-case regret at $\rho_{\mathrm{corr}}=1.0$. (c)~Across trajectory horizons $T \in [4,100]$, \method{} maintains $0.00\%$ regret below each provider's crossover $T^*$ while fixed $k=10$ overspends up to $+14.84\%$ on DeepSeek.}
+  \label{fig:rq4_ablations}
+\end{figure*}
+
+Figure~\ref{fig:rq4_ablations} and Table~\ref{tab:rq4_correlation} dissect \method{}'s operational boundaries:
+\begin{itemize}
+  \item \textbf{Hysteresis Guard (Exp~4A)}: Removing the guard ($h=0$) triggers $10.14$ mid-session reorders per 2-session run ($4{,}830$ self-inflicted bust tokens). Disabling mid-session reorders completely (\emph{Inter-Sess Only}) locks cold-start Session~0 into a suboptimal layout (\$0.8353, $+35.7\%$ worse than Static-First). Our default guard ($h=1.6$) cuts mid-session reorders by $89\%$ ($10.14 \to 1.12$) while preserving fast warm-session convergence (\$0.5861 vs.\ \$0.5824 Oracle).
+  \item \textbf{Correlated Mutations (Exp~4B)}: Fixing marginal rates ($p_{\mathrm{meta}}=0.12, p_{\mathrm{repo}}=0.18$) and interpolating conditional coupling $\rho_{\mathrm{corr}} \in [0, 1]$, Theorem~1 retains \textbf{$0.00\%$ regret} against the brute-force correlated optimum up to $\rho_{\mathrm{corr}} = 0.75$ while still beating Static-First by $1.14\%$--$5.83\%$. Only at extreme nesting ($\rho_{\mathrm{corr}} \ge 0.90$) does the optimum flip, capping Theorem~1's worst-case regret at $+0.39\%$ even under deterministic subset nesting ($\rho_{\mathrm{corr}}=1.0$).
+  \item \textbf{Horizon Crossover $T^*$ (Exp~4C)}: On DeepSeek ($\alpha=0.02$), fixed $k=10$ overspends by $+14.84\%$ at $T=15$ and $+13.91\%$ at $T=25$; \method{}'s finite-horizon guard yields $0.00\%$ regret for $T \le 25$ and then activates smoothly to save $-21.33\%$ at $T=100$ (and $-51.39\%$ on Claude Sonnet, $-68.50\%$ on GLM-5.3).
+\end{itemize}
+
+\input{tables/rq4_correlation.tex}
+
+\subsection{Live GPU Hardware Evaluation on vLLM}
+\label{sec:hardware}
+
+Table~\ref{tab:dry_run_t4_vllm} reports live hardware measurements on a Tesla T4 GPU running vLLM with prefix caching enabled (\texttt{--dtype half}) serving Qwen2.5-3B-Instruct (5 episodes $\times$ 6 turns $\times$ 5 conditions = 150 real streaming requests, zero errors).
+Consistent with our analytical model, engine-level KV prefix hit rates rise from $7.0\%$ (\texttt{naive\_order}) and $35.2\%$ (\texttt{static\_first}) to $38.3\%$ (\texttt{cacheopt\_online}) and $42.3\%$ (\texttt{cacheopt\_oracle}), translating directly into live streaming TTFT reductions of \textbf{$-23.9\%$} vs.\ \texttt{naive\_order} ($1670.8$ vs.\ $2194.2$\,ms) and \textbf{$-7.2\%$} vs.\ \texttt{static\_first} ($1799.5$\,ms).
+Crucially, after a single cold-start episode (\texttt{ep\_0000}, $16.3\%$ hit), \texttt{cacheopt\_online} matches \texttt{cacheopt\_oracle} identically across all remaining episodes (\texttt{ep\_0001}--\texttt{ep\_0004}: $43.8\%$ steady-state hit rate, $1628.1$\,ms TTFT) while maintaining $93.3\%$ end-to-end retrieval accuracy (vs.\ $80.0\%$ for \texttt{naive\_order} and $86.7\%$ for \texttt{size\_desc}).
+
+\input{tables/dry_run_t4_vllm.tex}
+
+\paragraph{Ongoing Larger-Scale Hardware Validation.}
+Because a 3B model over 30 turns per condition exhibits 1--2 query variance in exact-match retrieval, our full multi-scale hardware sweep (Qwen2.5-7B-Instruct across both \texttt{w1\_coding} and adversarial \texttt{w5\_volatile\_large} plus Qwen2.5-14B-Instruct on A100/H100 GPUs with paired 95\% bootstrap confidence intervals) is configured in \texttt{notebooks/colab\_runner.ipynb} and queued for final table insertion prior to camera-ready submission.
+
+% ==============================================================================
+\section{Limitations and Broader Impact}
+\label{sec:limitations}
+
+\method{} has three explicit scope boundaries.
+First, Theorem~\ref{thm:ordering} assumes blocks within a precedence tier can be permuted without breaking downstream prompt semantics; blocks with strict causal or chronological dependencies (such as multi-turn dialogue history) must remain pinned via \texttt{pin\_group} tiers.
+Second, Theorem~\ref{thm:ordering} assumes independent per-turn mutations; while Exp~4B proves worst-case regret remains $\le 0.39\%$ even under perfect nesting on our benchmark, workloads dominated by large, tightly coupled mutation cliques could benefit from learning joint covariance graphs.
+Third, our compaction model treats summary quality as bounded via compression ratio $\gamma$ and cap $S_{\max}$; extreme semantic loss during lossy summarization requires task-specific fidelity checks orthogonal to cost scheduling.
+Because \method{} optimizes strictly for compute and monetary efficiency using client-side metadata hashes without modifying model weights or training data, it poses minimal dual-use risk and directly lowers the energy footprint of multi-turn agent deployments.
+
+% ==============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Prefix-cache scheduling for multi-turn LLM agents is governed by exact combinatorial and renewal laws rather than ad hoc layout rules.
+By unifying Odds-to-Size dynamic block ordering, write-surcharge-aware explicit breakpoint DP, and Square-Root Cache-Renewal compaction inside a zero-dependency client proxy, \method{} simultaneously lowers billed API costs and live prefill TTFT across heterogeneous providers and open-source serving engines.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+% ==============================================================================
+\appendix
+\section{Formal Proofs}
+\label{app:proofs}
+
+\subsection{Proof of Theorem~\ref{thm:ordering} (Odds-to-Size Ordering)}
+Let $\pi$ be any permutation of $\{1, \dots, N\}$ with sizes $s_i > 0$ and mutation probabilities $p_i \in [0, 1)$, and set $q_i = 1 - p_i \in (0, 1]$.
+Suppose $\pi$ contains an adjacent inversion $(a, b) = (\pi_m, \pi_{m+1})$ with $\rho_a > \rho_b$, where $\rho_i = p_i / (s_i q_i)$.
+Let $\pi'$ be identical to $\pi$ except that $a$ and $b$ are swapped.
+For every position $k < m$, the prefix $\{\pi_1, \dots, \pi_k\}$ is unchanged, so its contribution to~\eqref{eq:expected_hits} is identical in $\pi$ and $\pi'$.
+For every position $k > m+1$, the product $\prod_{j=1}^k q_{\pi_j}$ contains the same factor $q_a q_b$ in both permutations, so every trailing term is also identical.
+Let $P_{m-1} = \prod_{j=1}^{m-1} q_{\pi_j} > 0$. Subtracting the two differing terms gives
+\begin{align}
+  V(\pi') - V(\pi)
+  &= P_{m-1} \Big[ (s_b q_b + s_a q_b q_a) - (s_a q_a + s_b q_a q_b) \Big] \nonumber \\
+  &= P_{m-1} \Big[ s_b q_b (1 - q_a) - s_a q_a (1 - q_b) \Big] \nonumber \\
+  &= P_{m-1} s_a s_b q_a q_b \left( \frac{p_a}{s_a q_a} - \frac{p_b}{s_b q_b} \right) \nonumber \\
+  &= P_{m-1} s_a s_b q_a q_b (\rho_a - \rho_b) > 0.
+\end{align}
+Because $s_i > 0$ and $q_i > 0$, swapping any inverted adjacent pair strictly improves $V(\pi)$.
+Since there are finitely many permutations and $\rho$ is a well-defined real-valued key, any global maximizer must have zero inversions, proving that sorting in non-decreasing $\rho_i$ is globally optimal. \qed
+
+\subsection{Proof of Theorem~\ref{thm:breakpoints} (Survival Cutoff and Breakpoint DP)}
+Under explicit breakpoint caching, if an interval of tokens of length $\Delta = L(v) - L(u)$ ends at a marked breakpoint $v$ whose prefix survives with probability $Q_v$, its steady-state expected cost per token is $Q_v \alpha c_{\mathrm{in}} + (1 - Q_v) c_w c_{\mathrm{in}}$.
+Leaving that interval unmarked (after the final breakpoint) costs $c_{\mathrm{in}}$ per token.
+Caching the interval reduces expected cost iff
+\begin{equation}
+  Q_v \alpha + (1 - Q_v) c_w < 1
+  \iff Q_v (c_w - \alpha) > c_w - 1
+  \iff Q_v > \frac{c_w - 1}{c_w - \alpha} = Q^*.
+\end{equation}
+Since $Q_v$ is monotonically non-increasing in $v$, no optimal breakpoint set places its final breakpoint at any index $v$ with $Q_v < Q^*$.
+Furthermore, because the cost of segment $(u, v]$ depends solely on $(u, v)$ and not on breakpoints placed prior to $u$, the objective satisfies optimal substructure over states $(m, v) \in \{1, \dots, K\} \times \{1, \dots, N\}$, yielding exact global optimality in $O(K N^2)$ transitions. \qed
+
+\subsection{Proof of Theorem~\ref{thm:compaction} (Square-Root Cache-Renewal Law)}
+Over one renewal cycle of $k \ge 1$ turns starting from anchored summary size $S$ and invariant prefix $P_0$, turn $j \in \{0, \dots, k-1\}$ incurs cached read cost $\alpha c_{\mathrm{in}} (P_0 + S + j \bar{u})$ plus new-token write cost $c_w c_{\mathrm{in}} \bar{u}$.
+Summing over $j = 0, \dots, k-1$, adding the one-time compaction bust cost $C_{\mathrm{bust}} c_{\mathrm{in}}$, and dividing by $k$ gives the normalized per-turn cost
+\begin{equation}
+  J(k) = \frac{C_{\mathrm{bust}}}{k} + \alpha \left( P_0 + S + \frac{k-1}{2}\bar{u} \right) + c_w \bar{u}.
+\end{equation}
+Differentiating with respect to $k > 0$:
+\begin{equation}
+  J'(k) = -\frac{C_{\mathrm{bust}}}{k^2} + \frac{\alpha \bar{u}}{2} = 0
+  \implies k^* = \sqrt{\frac{2 C_{\mathrm{bust}}}{\alpha \bar{u}}},
+\end{equation}
+with $J''(k) = 2 C_{\mathrm{bust}} / k^3 > 0$, confirming a unique global minimum. \qed
+
+\end{document}

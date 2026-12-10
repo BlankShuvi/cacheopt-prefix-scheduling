@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcccc}
+\toprule
+Provider ($L_{\min}$) & Breakpoint Policy & Hit (\%) & Cost (\$) & $\Delta$ vs Tool-End & $\Delta$ vs Auto \\
+\midrule
+Claude Haiku 4.5 (4096) & No Caching (Base 1.0x) & 0.0 & 1.1985 & +0.0\% & +45.2\% \\
+Claude Haiku 4.5 (4096) & Static Tool-End (Pitfall) & 0.0 & 1.1985 & +0.0\% & +45.2\% \\
+Claude Haiku 4.5 (4096) & Top-Level Auto Cache & 49.7 & 0.8255 & -31.1\% & +0.0\% \\
+Claude Haiku 4.5 (4096) & \textbf{CacheOpt Breakpoint DP} & 46.3 & \textbf{0.7352} & \textbf{-38.7\%} & \textbf{-10.9\%} \\
+\midrule
+Claude Sonnet 5.5 (1024) & No Caching (Base 1.0x) & 0.0 & 2.3970 & +6.2\% & +46.0\% \\
+Claude Sonnet 5.5 (1024) & Static Tool-End (Pitfall) & 6.7 & 2.2574 & +0.0\% & +37.5\% \\
+Claude Sonnet 5.5 (1024) & Top-Level Auto Cache & 50.0 & 1.6416 & -27.3\% & +0.0\% \\
+Claude Sonnet 5.5 (1024) & \textbf{CacheOpt Breakpoint DP} & 46.8 & \textbf{1.4587} & \textbf{-35.4\%} & \textbf{-11.2\%} \\
+\bottomrule
+\end{tabular}
+\caption{Experiment 2: Explicit Breakpoint DP vs.\ static tool-end and top-level auto-caching across 150 sessions $\times$ 30 turns ($c_w=1.25\times$, survival cutoff $Q^*=21.74\%$). Higher hit rate does not imply lower dollar cost when volatile tails pay $1.25\times$ write surcharges.}
+\label{tab:exp2_breakpoints}
+\end{table}

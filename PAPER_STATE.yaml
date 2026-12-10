@@ -2,7 +2,7 @@ paper_id: "01"
 slug: "cacheopt-prefix-scheduling"
 title: "CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents"
 paper_type: "empirical_or_benchmark" # algorithm + systems middleware + empirical evaluation
-status: "P2_FULL_EXPERIMENTS" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
+status: "P3_DRAFTING" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
 created_at: "2026-12-10"
 updated_at: "2026-12-10"
 
@@ -55,6 +55,6 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "【P2 执行中】在 Colab Ultra A100 运行 notebooks/colab_runner.ipynb 全量实验（Qwen2.5-7B 双负载 w1_coding+w5_volatile_large + Qwen2.5-14B w1_coding），增量落盘 Google Drive 并自动释放 GPU"
-  - "拉回 Google Drive 全量 JSONL 到本地 data/results_vllm_a100.jsonl，生成主表与矢量图，进入 P3 成稿"
-  - "可选并行：用 <=250 CNY 商用 API（DeepSeek / Anthropic / OpenAI / Qwen）抓真实 usage block 核验账单误差 < 1%"
+  - "待 Paper 03 (neuro-symbolic-pr-queue) 释放 Colab 高阶 GPU 并发槽后，在 Colab Ultra A100/H100 一键跑完 notebooks/colab_runner.ipynb（7B 双负载 + 14B，自动落盘 Drive 并释放 GPU）"
+  - "将 A100 全量主表 main_results_vllm_a100.tex 与 95% Bootstrap CI 插入 manuscript/main.tex §6.6 并重编 PDF"
+  - "可选并行：用 <=250 CNY 商用 API 抓真实 usage block 核验账单误差 < 1%，随后跑 paper-polish 与 pre-submission-reviewer 冲 Gate 3"

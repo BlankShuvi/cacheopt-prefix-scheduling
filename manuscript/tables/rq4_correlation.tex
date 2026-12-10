@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{cccccc}
+\toprule
+Correlation $\rho_{\mathrm{corr}}$ & Static-First (\$) & CacheOpt Thm. 1 (\$) & Corr. Oracle (\$) & Thm. 1 vs SF & Regret vs Corr. Opt \\
+\midrule
+0.00 & 0.7715 & 0.7265 & 0.7265 & -5.83\% & +0.00\% \\
+0.25 & 0.7627 & 0.7286 & 0.7286 & -4.47\% & +0.00\% \\
+0.50 & 0.7525 & 0.7297 & 0.7297 & -3.03\% & +0.00\% \\
+0.75 & 0.7291 & 0.7208 & 0.7208 & -1.14\% & +0.00\% \\
+0.90 & 0.7302 & 0.7279 & 0.7268 & -0.32\% & +0.14\% \\
+1.00 & 0.7254 & 0.7283 & 0.7254 & +0.39\% & +0.39\% \\
+\bottomrule
+\end{tabular}
+\caption{RQ4 Boundary Test (Exp 4B): Sensitivity of Theorem 1 to correlated mutations between \texttt{session\_meta} and \texttt{repo\_map} (fixed marginals $p_{\mathrm{meta}}=0.12, p_{\mathrm{repo}}=0.18$). Theorem 1 incurs 0.00\% regret up to $\rho_{\mathrm{corr}}=0.75$ and $\le 0.39\%$ worst-case regret even at perfect nesting $\rho_{\mathrm{corr}}=1.0$.}
+\label{tab:rq4_correlation}
+\end{table}
