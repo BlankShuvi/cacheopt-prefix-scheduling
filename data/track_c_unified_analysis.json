@@ -1,0 +1,1478 @@
+{
+  "bootstrap_spec": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42",
+  "track_c2": {
+    "source_sha256": {
+      "episodes": "4c1cc040c876ec1adc76d41f86ec711eb47ea1cd78fb9860edd299e1892e58ef",
+      "turns": "f598f598aafabf914fdec2793a640d56aada70335c6c2c14230115743109cce0"
+    },
+    "n_tasks": 16,
+    "n_episodes": 80,
+    "n_main_turns": 1360,
+    "n_aux_calls": 108,
+    "n_total_model_calls": 1468,
+    "unstable_episodes": [
+      {
+        "task_id": "topo_sort_dag",
+        "condition": "cacheopt_plus_lifecycle",
+        "archived_ut": 0.6,
+        "seed0_ut": 0.6,
+        "ut_by_seed": {
+          "0": 0.6,
+          "1": 0.6,
+          "2": 0.4
+        },
+        "pass_at_1_archived": false,
+        "pass_at_1_seed0": false
+      },
+      {
+        "task_id": "topo_sort_dag",
+        "condition": "sf_token_thresh",
+        "archived_ut": 0.8,
+        "seed0_ut": 0.6,
+        "ut_by_seed": {
+          "0": 0.6,
+          "1": 0.6,
+          "2": 0.4
+        },
+        "pass_at_1_archived": false,
+        "pass_at_1_seed0": false
+      }
+    ],
+    "conditions": {
+      "sf_k10": {
+        "n": 16,
+        "solved": 6,
+        "solved_seed0": 6,
+        "pass_pct": 37.5,
+        "ut_archived_pct": 73.75,
+        "ut_seed0_pct": 73.75,
+        "seed_stable_count": 16,
+        "hit_pct": 31.8,
+        "main_ttft_ms": 866.0,
+        "episode_wall_s": 52.9,
+        "comp_wall_per_ep_s": 12.1,
+        "comp_calls_total": 20,
+        "comp_calls_per_ep": 1.25,
+        "comp_sec_per_call": 9.7,
+        "late_comp_total": 8,
+        "sonnet_usd": 0.1341,
+        "deepseek_usd": 0.00784,
+        "glm_usd": 0.0084,
+        "sonnet_per_solved_usd": 0.358,
+        "wall_s_per_solved": 141.0
+      },
+      "sf_token_thresh": {
+        "n": 16,
+        "solved": 4,
+        "solved_seed0": 4,
+        "pass_pct": 25.0,
+        "ut_archived_pct": 71.25,
+        "ut_seed0_pct": 70.0,
+        "seed_stable_count": 15,
+        "hit_pct": 28.1,
+        "main_ttft_ms": 931.4,
+        "episode_wall_s": 51.6,
+        "comp_wall_per_ep_s": 7.6,
+        "comp_calls_total": 12,
+        "comp_calls_per_ep": 0.75,
+        "comp_sec_per_call": 10.13,
+        "late_comp_total": 2,
+        "sonnet_usd": 0.1424,
+        "deepseek_usd": 0.00835,
+        "glm_usd": 0.00887,
+        "sonnet_per_solved_usd": 0.57,
+        "wall_s_per_solved": 206.5
+      },
+      "cacheopt_coupled_qsafe": {
+        "n": 16,
+        "solved": 5,
+        "solved_seed0": 5,
+        "pass_pct": 31.2,
+        "ut_archived_pct": 60.0,
+        "ut_seed0_pct": 60.0,
+        "seed_stable_count": 16,
+        "hit_pct": 33.3,
+        "main_ttft_ms": 851.9,
+        "episode_wall_s": 53.1,
+        "comp_wall_per_ep_s": 12.6,
+        "comp_calls_total": 20,
+        "comp_calls_per_ep": 1.25,
+        "comp_sec_per_call": 10.04,
+        "late_comp_total": 8,
+        "sonnet_usd": 0.125,
+        "deepseek_usd": 0.00771,
+        "glm_usd": 0.0083,
+        "sonnet_per_solved_usd": 0.4,
+        "wall_s_per_solved": 169.9
+      },
+      "tokenpilot_b8": {
+        "n": 16,
+        "solved": 4,
+        "solved_seed0": 4,
+        "pass_pct": 25.0,
+        "ut_archived_pct": 51.25,
+        "ut_seed0_pct": 51.25,
+        "seed_stable_count": 16,
+        "hit_pct": 25.1,
+        "main_ttft_ms": 879.2,
+        "episode_wall_s": 42.8,
+        "comp_wall_per_ep_s": 0.8,
+        "comp_calls_total": 24,
+        "comp_calls_per_ep": 1.5,
+        "comp_sec_per_call": 0.54,
+        "late_comp_total": 4,
+        "sonnet_usd": 0.1351,
+        "deepseek_usd": 0.00799,
+        "glm_usd": 0.00841,
+        "sonnet_per_solved_usd": 0.54,
+        "wall_s_per_solved": 171.2
+      },
+      "cacheopt_plus_lifecycle": {
+        "n": 16,
+        "solved": 0,
+        "solved_seed0": 0,
+        "pass_pct": 0.0,
+        "ut_archived_pct": 43.75,
+        "ut_seed0_pct": 43.75,
+        "seed_stable_count": 15,
+        "hit_pct": 29.1,
+        "main_ttft_ms": 792.3,
+        "episode_wall_s": 37.7,
+        "comp_wall_per_ep_s": 0.6,
+        "comp_calls_total": 32,
+        "comp_calls_per_ep": 2.0,
+        "comp_sec_per_call": 0.3,
+        "late_comp_total": 0,
+        "sonnet_usd": 0.1064,
+        "deepseek_usd": 0.00702,
+        "glm_usd": 0.00749,
+        "sonnet_per_solved_usd": null,
+        "wall_s_per_solved": null
+      }
+    },
+    "paired_bootstrap": {
+      "qsafe_vs_sfk10": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -1.58,
+            "ci95": [
+              -3.98,
+              0.97
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 0.41,
+            "ci95": [
+              -5.36,
+              6.77
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -6.96,
+            "ci95": [
+              -9.66,
+              -4.29
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -1.78,
+            "ci95": [
+              -4.46,
+              0.87
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -1.3,
+            "ci95": [
+              -3.41,
+              0.8
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -2.4,
+            "ci95": [
+              -4.55,
+              -0.42
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": -0.09,
+            "ci95": [
+              -6.22,
+              6.59
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -7.5,
+            "ci95": [
+              -10.28,
+              -4.89
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -2.4,
+            "ci95": [
+              -5.02,
+              0.06
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -1.77,
+            "ci95": [
+              -3.85,
+              0.16
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "qsafe_vs_tokthresh": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -8.46,
+            "ci95": [
+              -11.05,
+              -5.76
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 4.45,
+            "ci95": [
+              -3.66,
+              13.23
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -12.49,
+            "ci95": [
+              -15.09,
+              -9.88
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -7.9,
+            "ci95": [
+              -10.77,
+              -5.04
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -6.57,
+            "ci95": [
+              -8.87,
+              -4.22
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -8.75,
+            "ci95": [
+              -11.48,
+              -6.03
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": 3.0,
+            "ci95": [
+              -5.18,
+              12.16
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -13.0,
+            "ci95": [
+              -15.64,
+              -10.47
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -8.45,
+            "ci95": [
+              -11.32,
+              -5.66
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -7.06,
+            "ci95": [
+              -9.35,
+              -4.79
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "cl_vs_tpb8": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -9.86,
+            "ci95": [
+              -12.99,
+              -6.89
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": -10.44,
+            "ci95": [
+              -16.43,
+              -4.59
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -20.62,
+            "ci95": [
+              -23.59,
+              -17.42
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -11.22,
+            "ci95": [
+              -14.49,
+              -8.0
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -10.13,
+            "ci95": [
+              -12.95,
+              -7.38
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -10.55,
+            "ci95": [
+              -13.75,
+              -7.81
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": -11.83,
+            "ci95": [
+              -17.68,
+              -6.28
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -21.27,
+            "ci95": [
+              -24.17,
+              -18.24
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -11.99,
+            "ci95": [
+              -15.18,
+              -9.02
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -10.76,
+            "ci95": [
+              -13.55,
+              -8.15
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "cl_vs_sfk10": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -8.43,
+            "ci95": [
+              -11.65,
+              -5.24
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": -27.75,
+            "ci95": [
+              -32.29,
+              -22.88
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -20.11,
+            "ci95": [
+              -23.23,
+              -16.85
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -9.7,
+            "ci95": [
+              -12.96,
+              -6.68
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -10.17,
+            "ci95": [
+              -12.98,
+              -7.57
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -9.32,
+            "ci95": [
+              -12.41,
+              -6.53
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": -28.85,
+            "ci95": [
+              -33.29,
+              -24.2
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -20.64,
+            "ci95": [
+              -23.8,
+              -17.36
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -10.33,
+            "ci95": [
+              -13.66,
+              -7.4
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -10.65,
+            "ci95": [
+              -13.57,
+              -8.06
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      }
+    },
+    "ratio_deltas_pct": {
+      "qsafe_vs_sfk10_cost_per_solved": 11.8,
+      "qsafe_vs_tokthresh_cost_per_solved": -29.8,
+      "qsafe_vs_tokthresh_wall_per_solved": -17.7
+    }
+  },
+  "track_c3": {
+    "source_sha256": {
+      "episodes": "7607f9257a3db0fc780b05659befcea6374938e12ba5e2e8f890f8ed5b09b8ce",
+      "requests": "16b0dd1b5faa4797a27813ef3751fa7cc577b13cb798cd7bbc4c493bbb0f1a71",
+      "manifest": "abefeade3da37e333beb09c3e685238d3ec3c97cfba99126c6ce0866289843d8"
+    },
+    "manifest_summary": {
+      "gpu_name": "NVIDIA L4",
+      "vllm_version": "0.35.0",
+      "python_version": "3.13.18",
+      "cache_reset_verified": true
+    },
+    "n_tasks": 16,
+    "n_episodes": 96,
+    "n_main_requests": 1632,
+    "n_validator_requests": 128,
+    "n_oracle_evict_events": 128,
+    "n_total_model_calls": 1760,
+    "conditions": {
+      "no_comp_sf": {
+        "n": 16,
+        "is_diagnostic_oracle": false,
+        "solved": 4,
+        "pass_pct": 25.0,
+        "ut_seed0_pct": 62.5,
+        "seed_stable_count": 15,
+        "clues_retained_mean": 4,
+        "clues_full_4of4_count": 16,
+        "noise_evicted_mean": 0,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 0,
+        "val_calls_total": 0,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 0.0,
+        "val_sec_per_call": 0.0,
+        "hit_pct": 22.5,
+        "main_ttft_ms": 1067.7,
+        "episode_wall_s": 46.3,
+        "sonnet_usd": 0.1615,
+        "sonnet_v2_usd": 0.1597,
+        "deepseek_usd": 0.00953,
+        "glm_usd": 0.00997,
+        "sonnet_per_solved_usd": 0.646145,
+        "sonnet_v2_per_solved_usd": 0.638954,
+        "wall_s_per_solved": 185.2
+      },
+      "no_comp_cacheopt": {
+        "n": 16,
+        "is_diagnostic_oracle": false,
+        "solved": 4,
+        "pass_pct": 25.0,
+        "ut_seed0_pct": 60.0,
+        "seed_stable_count": 16,
+        "clues_retained_mean": 4,
+        "clues_full_4of4_count": 16,
+        "noise_evicted_mean": 0,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 0,
+        "val_calls_total": 0,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 0.0,
+        "val_sec_per_call": 0.0,
+        "hit_pct": 23.9,
+        "main_ttft_ms": 1056.4,
+        "episode_wall_s": 48.4,
+        "sonnet_usd": 0.1404,
+        "sonnet_v2_usd": 0.1387,
+        "deepseek_usd": 0.00945,
+        "glm_usd": 0.00991,
+        "sonnet_per_solved_usd": 0.561584,
+        "sonnet_v2_per_solved_usd": 0.554964,
+        "wall_s_per_solved": 193.8
+      },
+      "oracle_evict_sf_b3": {
+        "n": 16,
+        "is_diagnostic_oracle": true,
+        "solved": 4,
+        "pass_pct": 25.0,
+        "ut_seed0_pct": 66.25,
+        "seed_stable_count": 16,
+        "clues_retained_mean": 4,
+        "clues_full_4of4_count": 16,
+        "noise_evicted_mean": 11.5,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 5,
+        "val_calls_total": 0,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 0.0,
+        "val_sec_per_call": 0.0,
+        "hit_pct": 27.1,
+        "main_ttft_ms": 809.8,
+        "episode_wall_s": 38.9,
+        "sonnet_usd": 0.1201,
+        "sonnet_v2_usd": 0.1184,
+        "deepseek_usd": 0.00705,
+        "glm_usd": 0.00746,
+        "sonnet_per_solved_usd": 0.480208,
+        "sonnet_v2_per_solved_usd": 0.473402,
+        "wall_s_per_solved": 155.6
+      },
+      "oracle_evict_cacheopt": {
+        "n": 16,
+        "is_diagnostic_oracle": true,
+        "solved": 4,
+        "pass_pct": 25.0,
+        "ut_seed0_pct": 65.0,
+        "seed_stable_count": 16,
+        "clues_retained_mean": 4,
+        "clues_full_4of4_count": 16,
+        "noise_evicted_mean": 11.25,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 3,
+        "val_calls_total": 0,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 0.0,
+        "val_sec_per_call": 0.0,
+        "hit_pct": 27.8,
+        "main_ttft_ms": 830.6,
+        "episode_wall_s": 40.4,
+        "sonnet_usd": 0.1087,
+        "sonnet_v2_usd": 0.1071,
+        "deepseek_usd": 0.00723,
+        "glm_usd": 0.00767,
+        "sonnet_per_solved_usd": 0.434876,
+        "sonnet_v2_per_solved_usd": 0.428256,
+        "wall_s_per_solved": 161.8
+      },
+      "tp_safegate_sf_b3": {
+        "n": 16,
+        "is_diagnostic_oracle": false,
+        "solved": 0,
+        "pass_pct": 0.0,
+        "ut_seed0_pct": 42.5,
+        "seed_stable_count": 16,
+        "clues_retained_mean": 3,
+        "clues_full_4of4_count": 4,
+        "noise_evicted_mean": 6.19,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 5,
+        "val_calls_total": 80,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 7.89,
+        "val_sec_per_call": 1.58,
+        "hit_pct": 23.7,
+        "main_ttft_ms": 951.6,
+        "episode_wall_s": 51.8,
+        "sonnet_usd": 0.1526,
+        "sonnet_v2_usd": 0.1508,
+        "deepseek_usd": 0.00912,
+        "glm_usd": 0.00956,
+        "sonnet_per_solved_usd": null,
+        "sonnet_v2_per_solved_usd": null,
+        "wall_s_per_solved": null
+      },
+      "tp_safegate_cacheopt": {
+        "n": 16,
+        "is_diagnostic_oracle": false,
+        "solved": 2,
+        "pass_pct": 12.5,
+        "ut_seed0_pct": 47.5,
+        "seed_stable_count": 16,
+        "clues_retained_mean": 3.44,
+        "clues_full_4of4_count": 9,
+        "noise_evicted_mean": 3.56,
+        "noise_total_mean": 12,
+        "eviction_checks_mean": 3,
+        "val_calls_total": 48,
+        "val_parse_ok_pct": 100.0,
+        "val_wall_per_ep_s": 5.63,
+        "val_sec_per_call": 1.88,
+        "hit_pct": 23.2,
+        "main_ttft_ms": 1012.2,
+        "episode_wall_s": 52.4,
+        "sonnet_usd": 0.1409,
+        "sonnet_v2_usd": 0.1392,
+        "deepseek_usd": 0.00957,
+        "glm_usd": 0.01001,
+        "sonnet_per_solved_usd": 1.127001,
+        "sonnet_v2_per_solved_usd": 1.113482,
+        "wall_s_per_solved": 419.3
+      }
+    },
+    "paired_bootstrap": {
+      "pair_a_nocomp_co_vs_sf": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -1.04,
+            "ci95": [
+              -2.96,
+              1.26
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 4.2,
+            "ci95": [
+              -1.68,
+              12.54
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -13.26,
+            "ci95": [
+              -15.57,
+              -10.99
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 16,
+            "mean_pct": -13.33,
+            "ci95": [
+              -15.72,
+              -10.96
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -1.08,
+            "ci95": [
+              -2.96,
+              0.8
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -0.78,
+            "ci95": [
+              -2.28,
+              0.72
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -1.88,
+            "ci95": [
+              -3.38,
+              -0.46
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": 3.69,
+            "ci95": [
+              -2.37,
+              12.66
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -13.72,
+            "ci95": [
+              -16.03,
+              -11.48
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 15,
+            "mean_pct": -13.83,
+            "ci95": [
+              -16.22,
+              -11.53
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -1.63,
+            "ci95": [
+              -3.35,
+              -0.07
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -1.21,
+            "ci95": [
+              -2.6,
+              0.04
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "pair_b_oracle_co_vs_sf": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": 2.58,
+            "ci95": [
+              0.54,
+              4.75
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 4.08,
+            "ci95": [
+              -0.9,
+              10.23
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -9.58,
+            "ci95": [
+              -12.21,
+              -6.94
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 16,
+            "mean_pct": -9.69,
+            "ci95": [
+              -12.41,
+              -6.93
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": 2.51,
+            "ci95": [
+              0.1,
+              5.02
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": 2.71,
+            "ci95": [
+              0.82,
+              4.71
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": 2.04,
+            "ci95": [
+              0.11,
+              4.06
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": 4.41,
+            "ci95": [
+              -0.87,
+              11.04
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -10.09,
+            "ci95": [
+              -12.73,
+              -7.47
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 15,
+            "mean_pct": -10.25,
+            "ci95": [
+              -12.97,
+              -7.54
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": 1.93,
+            "ci95": [
+              -0.42,
+              4.34
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": 2.26,
+            "ci95": [
+              0.41,
+              4.17
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "pair_b_oracle_co_vs_nocomp": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -21.78,
+            "ci95": [
+              -25.35,
+              -17.89
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": -12.04,
+            "ci95": [
+              -18.01,
+              -5.9
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -31.48,
+            "ci95": [
+              -34.33,
+              -28.35
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 16,
+            "mean_pct": -31.76,
+            "ci95": [
+              -34.65,
+              -28.55
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": -22.59,
+            "ci95": [
+              -25.92,
+              -18.94
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": -21.54,
+            "ci95": [
+              -24.63,
+              -18.19
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -23.05,
+            "ci95": [
+              -26.15,
+              -19.98
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": -13.45,
+            "ci95": [
+              -19.15,
+              -7.24
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -32.51,
+            "ci95": [
+              -35.01,
+              -30.06
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 15,
+            "mean_pct": -32.85,
+            "ci95": [
+              -35.35,
+              -30.39
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": -23.77,
+            "ci95": [
+              -26.69,
+              -20.79
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": -22.57,
+            "ci95": [
+              -25.3,
+              -19.82
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "pair_c_safegate_co_vs_sf": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": 6.81,
+            "ci95": [
+              3.04,
+              10.33
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 0.86,
+            "ci95": [
+              -4.03,
+              7.25
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -7.72,
+            "ci95": [
+              -11.37,
+              -4.12
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 16,
+            "mean_pct": -7.73,
+            "ci95": [
+              -11.47,
+              -4.03
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": 4.93,
+            "ci95": [
+              1.45,
+              8.08
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": 4.81,
+            "ci95": [
+              1.7,
+              7.65
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": 6.47,
+            "ci95": [
+              2.57,
+              10.27
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": 0.68,
+            "ci95": [
+              -4.42,
+              7.4
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -8.12,
+            "ci95": [
+              -11.94,
+              -4.31
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 15,
+            "mean_pct": -8.17,
+            "ci95": [
+              -12.08,
+              -4.27
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": 4.48,
+            "ci95": [
+              0.97,
+              7.81
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": 4.46,
+            "ci95": [
+              1.34,
+              7.45
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      },
+      "pair_c_safegate_co_vs_nocomp": {
+        "all": {
+          "main_avg_ttft_ms": {
+            "n": 16,
+            "mean_pct": -4.85,
+            "ci95": [
+              -7.72,
+              -1.87
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 16,
+            "mean_pct": 12.93,
+            "ci95": [
+              7.44,
+              20.49
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 16,
+            "mean_pct": -12.28,
+            "ci95": [
+              -15.13,
+              -9.29
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 16,
+            "mean_pct": -12.36,
+            "ci95": [
+              -15.28,
+              -9.28
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 16,
+            "mean_pct": 1.08,
+            "ci95": [
+              -1.7,
+              3.89
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 16,
+            "mean_pct": 1.12,
+            "ci95": [
+              -1.3,
+              3.56
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        },
+        "post_warmup": {
+          "main_avg_ttft_ms": {
+            "n": 15,
+            "mean_pct": -5.71,
+            "ci95": [
+              -8.34,
+              -3.11
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "episode_wall_ms": {
+            "n": 15,
+            "mean_pct": 12.51,
+            "ci95": [
+              6.81,
+              20.62
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_bp_usd": {
+            "n": 15,
+            "mean_pct": -12.83,
+            "ci95": [
+              -15.69,
+              -9.85
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_sonnet_v2_bp_usd": {
+            "n": 15,
+            "mean_pct": -12.95,
+            "ci95": [
+              -15.84,
+              -9.9
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_deepseek_usd": {
+            "n": 15,
+            "mean_pct": 0.49,
+            "ci95": [
+              -2.18,
+              3.31
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          },
+          "cost_glm_usd": {
+            "n": 15,
+            "mean_pct": 0.62,
+            "ci95": [
+              -1.71,
+              3.06
+            ],
+            "estimator": "mean of task-paired relative percentage deltas ((B - A) / A * 100), percentile bootstrap, 10000 resamples, seed=42"
+          }
+        }
+      }
+    }
+  },
+  "r4_pricing_sensitivity": {
+    "swe_smith_100": {
+      "frozen_alpha010_l1024": {
+        "provider": "anthropic_sonnet55",
+        "alpha": 0.1,
+        "write_mult": 1.25,
+        "min_cache_tokens": 1024,
+        "survival_cutoff_q": 0.217391,
+        "policies": {
+          "no_compaction": {
+            "mean_usd": 0.169867,
+            "regret_vs_best_pct": 6.67,
+            "mean_compactions": 0
+          },
+          "anchored_k5": {
+            "mean_usd": 0.22013,
+            "regret_vs_best_pct": 38.23,
+            "mean_compactions": 4.43
+          },
+          "anchored_k10": {
+            "mean_usd": 0.178637,
+            "regret_vs_best_pct": 12.17,
+            "mean_compactions": 1.97
+          },
+          "anchored_k20": {
+            "mean_usd": 0.166616,
+            "regret_vs_best_pct": 4.63,
+            "mean_compactions": 0.68
+          },
+          "token_thresh_10k": {
+            "mean_usd": 0.169986,
+            "regret_vs_best_pct": 6.74,
+            "mean_compactions": 1.28
+          },
+          "cacheopt_agnostic": {
+            "mean_usd": 0.16767,
+            "regret_vs_best_pct": 5.29,
+            "mean_compactions": 0.66
+          },
+          "cacheopt_oracle_T": {
+            "mean_usd": 0.159249,
+            "regret_vs_best_pct": 0.0,
+            "mean_compactions": 0.19
+          }
+        }
+      },
+      "updated_alpha005_l512": {
+        "provider": "anthropic_sonnet55_alpha005_l512",
+        "alpha": 0.05,
+        "write_mult": 1.25,
+        "min_cache_tokens": 512,
+        "survival_cutoff_q": 0.208333,
+        "policies": {
+          "no_compaction": {
+            "mean_usd": 0.132879,
+            "regret_vs_best_pct": 1.49,
+            "mean_compactions": 0
+          },
+          "anchored_k5": {
+            "mean_usd": 0.204408,
+            "regret_vs_best_pct": 56.13,
+            "mean_compactions": 4.43
+          },
+          "anchored_k10": {
+            "mean_usd": 0.159393,
+            "regret_vs_best_pct": 21.75,
+            "mean_compactions": 1.97
+          },
+          "anchored_k20": {
+            "mean_usd": 0.140383,
+            "regret_vs_best_pct": 7.23,
+            "mean_compactions": 0.68
+          },
+          "token_thresh_10k": {
+            "mean_usd": 0.148799,
+            "regret_vs_best_pct": 13.65,
+            "mean_compactions": 1.28
+          },
+          "cacheopt_agnostic": {
+            "mean_usd": 0.137053,
+            "regret_vs_best_pct": 4.68,
+            "mean_compactions": 0.31
+          },
+          "cacheopt_oracle_T": {
+            "mean_usd": 0.130923,
+            "regret_vs_best_pct": 0.0,
+            "mean_compactions": 0.07
+          }
+        }
+      }
+    },
+    "exp5_200_scenarios": {
+      "frozen_alpha010_l1024": {
+        "sf_auto_nocomp": {
+          "mean_usd": 4.562495,
+          "mean_regret_pct": 103.95,
+          "mean_compactions": 0
+        },
+        "sf_auto_k5": {
+          "mean_usd": 1.594626,
+          "mean_regret_pct": 6.9,
+          "mean_compactions": 7.61
+        },
+        "sf_auto_k10": {
+          "mean_usd": 1.766035,
+          "mean_regret_pct": 10.54,
+          "mean_compactions": 3.58
+        },
+        "sf_token_thresh": {
+          "mean_usd": 1.601454,
+          "mean_regret_pct": 6.46,
+          "mean_compactions": 5.63
+        },
+        "cacheopt_uncoupled": {
+          "mean_usd": 1.832667,
+          "mean_regret_pct": 14.68,
+          "mean_compactions": 2.19
+        },
+        "cacheopt_coupled_k5": {
+          "mean_usd": 1.572891,
+          "mean_regret_pct": 1.34,
+          "mean_compactions": 5.05
+        },
+        "cacheopt_coupled_qsafe": {
+          "mean_usd": 1.695957,
+          "mean_regret_pct": 6.08,
+          "mean_compactions": 3.44
+        },
+        "cacheopt_oracle_coupled": {
+          "mean_usd": 1.557834,
+          "mean_regret_pct": 0.0,
+          "mean_compactions": 4.58
+        }
+      },
+      "updated_alpha005_l512": {
+        "sf_auto_nocomp": {
+          "mean_usd": 3.531829,
+          "mean_regret_pct": 87.6,
+          "mean_compactions": 0
+        },
+        "sf_auto_k5": {
+          "mean_usd": 1.453546,
+          "mean_regret_pct": 9.22,
+          "mean_compactions": 7.67
+        },
+        "sf_auto_k10": {
+          "mean_usd": 1.577213,
+          "mean_regret_pct": 11.31,
+          "mean_compactions": 3.54
+        },
+        "sf_token_thresh": {
+          "mean_usd": 1.481688,
+          "mean_regret_pct": 9.0,
+          "mean_compactions": 5.02
+        },
+        "cacheopt_uncoupled": {
+          "mean_usd": 1.831039,
+          "mean_regret_pct": 25.06,
+          "mean_compactions": 1.39
+        },
+        "cacheopt_coupled_k5": {
+          "mean_usd": 1.428352,
+          "mean_regret_pct": 1.36,
+          "mean_compactions": 4.78
+        },
+        "cacheopt_coupled_qsafe": {
+          "mean_usd": 1.518437,
+          "mean_regret_pct": 6.2,
+          "mean_compactions": 3.29
+        },
+        "cacheopt_oracle_coupled": {
+          "mean_usd": 1.409762,
+          "mean_regret_pct": 0.0,
+          "mean_compactions": 4.33
+        }
+      }
+    }
+  }
+}

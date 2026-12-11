@@ -1,0 +1,80 @@
+{
+  "track": "C3_factorized_safegate_v3",
+  "created_utc": "2026-12-11T17:40:43Z",
+  "git_commit": "12e1d81c84ed265977d9b4f9370858bcdf247108",
+  "python_version": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "torch_version": "2.14.0+cu130",
+  "vllm_version": "0.35.0",
+  "gpu_name": "NVIDIA L4",
+  "backend": "vllm",
+  "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "vllm_models_probe": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+        "object": "model",
+        "created": 1797010843,
+        "owned_by": "vllm",
+        "root": "Qwen/Qwen2.5-Coder-7B-Instruct",
+        "parent": null,
+        "max_model_len": 12288,
+        "permission": [
+          {
+            "id": "modelperm-b98fa91a43334875",
+            "object": "model_permission",
+            "created": 1797010843,
+            "allow_create_engine": false,
+            "allow_sampling": true,
+            "allow_logprobs": true,
+            "allow_search_indices": false,
+            "allow_view": true,
+            "allow_fine_tuning": false,
+            "organization": "*",
+            "group": null,
+            "is_blocking": false
+          }
+        ]
+      }
+    ]
+  },
+  "cache_reset_verified": true,
+  "cache_reset_note": "http_200",
+  "primary_hash_seed": 0,
+  "stability_hash_seeds": [
+    0,
+    1,
+    2
+  ],
+  "cli_args": {
+    "backend": "vllm",
+    "base_url": "http://localhost:8000/v1",
+    "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "condition": "all",
+    "episodes": 16,
+    "seed": 42,
+    "dry_run": false,
+    "output": "/content/cacheopt_track_c_v3/real_coding_v3_episodes.jsonl",
+    "requests_output": "/content/cacheopt_track_c_v3/real_coding_v3_requests.jsonl",
+    "manifest_output": "/content/cacheopt_track_c_v3/real_coding_v3_manifest.json"
+  },
+  "test_suite_sha256_by_task": {
+    "ttl_lru_cache": "dfb6c21d963a9b2aa07eabc627eb31b292e9a819890b2d1397c640df5c5c48c2",
+    "token_bucket": "11e4d78626a080d997edd3cf0e7c2d1b67dda2a4ac21bfffeeb920357ea73d02",
+    "merge_intervals": "17390f79bab37f532dd096681d4451545369447feed834eb022b27858c171cd4",
+    "semver_compare": "5008054734f91ae1cf440aa47f11e6ee83855766f06fcc9796057442b4cc2e71",
+    "topo_sort_dag": "b1e574d91e1ab3d7f5de9b58d1eebb5d4dab41c5e14a4c9213784e1646f0e11f",
+    "csv_quoted_split": "e7b9240e512526e30e701d2ba2c43ec960cead10ed630d9df00ce9d36e6d9954",
+    "dijkstra_path": "a188def2a8822c0ef4d654c0274da6220a7403cec77b03da952ad582bde08358",
+    "json_patch_apply": "a05f82a5c592946ecc9fa2ee095b5f88c4c68ae4adfbe37b8ba2f2ccbb93e40f",
+    "backoff_schedule": "21c221176f6550d91f21f98422b2c8fdca8ec3217864fff57e7e6cdc7f2ae113",
+    "glob_wildcard": "da5b0ef562379e092c9d679bf1438ec058386607180990c53268a1006ac62683",
+    "circuit_breaker": "2e946becdb1fd171db8a8b7a15062f4e519c22d6630a26ba51ef61ec26469e93",
+    "sliding_window_stats": "0ec5f1dd66596bd7f7475f790b6c4ae49fae9564f51fc54f33fe59b2091eb26f",
+    "rle_escape_codec": "edfd9a7859f7433d78eaf97b1e741dacf809e924ffacf4b376250b0c5aa414ee",
+    "ini_section_parser": "59b32c47ad88246a68240945a06fd8a4847c7870f55accd2b29010a65e3a6851",
+    "ip_cidr_coalesce": "0b2a47caa0c8e4e9af4932f50f183b38480ae2547802d36bf5d1c959c3e81d31",
+    "template_mustache_render": "3cbd7666e3aef3d9de11dcc9a05a87a17c3d0e55d8d2039eae5381fa53efa092"
+  }
+}

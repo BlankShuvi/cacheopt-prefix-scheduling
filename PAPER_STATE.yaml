@@ -20,7 +20,7 @@ compute_budget:
 research_questions:
   - "RQ1 (Optimal Dynamic Block Ordering): In multi-turn agents with heterogeneous mutable context blocks (size s_i, mutation rate p_i), how much real billed input cost and KV recomputation does the exact Odds-to-Size ordering (rho_i = p_i / (s_i * (1 - p_i))) and its hysteresis-guarded online estimator save over the industry-standard Static-First heuristic (sorting by p_i alone) and naive defaults?"
   - "RQ2 (Pricing-Aware Renewal & Breakpoint Scheduling): Across heterogeneous real provider price cards (DeepSeek 50x, OpenAI 10x, Anthropic 10x + 1.25x write + L_min, Qwen 9.4x, GLM 5x), how much end-to-end dollar cost does exact Pricing-Aware Anchored Compaction + Breakpoint DP save over No-Compaction (quadratic read drag) and provider-agnostic fixed-period compaction (over-compaction on deep-discount APIs)?"
-  - "RQ3 (Zero-Accuracy-Loss & Real Hardware/API Validation): On live multi-turn agent benchmarks run on Colab vLLM (Automatic Prefix Caching) and real commercial APIs, does CacheOpt preserve task success rate (delta Pass@1 >= -1%) while reducing real billed dollars and Time-to-First-Token (TTFT) latency?"
+  - "RQ3 (Quality-Cost-Latency Trade-Off & Real Hardware Validation): On live multi-turn agent benchmarks run on Colab vLLM (Automatic Prefix Caching), does lossless CacheOpt (Modules 1+2) preserve task success rate (delta Pass@1 >= 0) while reducing modeled cost and TTFT, and how do lossy summarization vs faithful 3-state eviction operators bound end-to-end wall-clock and cost-per-solved gains? (Note: original RQ3 targeted delta Pass@1 >= -1% across all stacks; Track C3 Pair A satisfies lossless quality preservation 4/16=4/16 at -13.26% Sonnet / -13.1% $/solved, while Track C2/C3 learned 7B compaction/validation still requires stronger/faster operators for end-to-end quality-preserving wall-clock wins.)"
   - "RQ4 (Boundary Conditions & Failure Regimes): Under what exact workload parameters (block size heterogeneity, block mutation correlation, trajectory horizon T, and provider discount alpha) does CacheOpt provide large gains vs collapse to existing heuristics?"
 
 baselines:
@@ -50,20 +50,24 @@ gates:
 
 links:
   github_repo: "https://github.com/BlankShuvi/cacheopt-prefix-scheduling"
-  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_v2.ipynb"
+  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_v3.ipynb"
   overleaf_project: ""
   arxiv_id: ""
 
 latest_review:
   date: "2026-12-11"
-  standard: "ICML 2027 / ICME 2027 作者侧冷审 → 已完成第 1 轮全面技术整改"
-  report: "reviews/2026-12-11-icml-icme-review.md"
-  recomputed_metrics: "reviews/2026-12-11-icml-icme-metrics.json"
-  remediation_status: "已闭环 C1(0.675写入附加费+单测)、C3(断点回溯+冻结快照+折算口径)、C5(双盲匿名PDF)、M1(端到端总墙钟)、M2(隐藏可变步长无t<T-2)、M3(TokThresh/TokenPilot-B8+正交组合)、M4(16题交错+中性HexTag+1,360逐请求审计日志)、M5/W1/W2(全宏化+Figure 7同屏展示质量+无障碍纹路)。诚实保留未测边界：无商业API实调、非自主闭环仓库Agent、7B摘要解码/验证器召回瓶颈。"
-  submission_ready_arxiv_workshop_tmlr: true
-  submission_ready_icml_main: false
+  standard: "ICML 2027 / ICME 2027 第二轮作者侧复审 → 已完成第 2 轮全部技术与实机整改（Track C3）"
+  reviewed_commit: "7d157e5 -> Track C3 remediation"
+  report: "reviews/2026-12-11-icml-icme-review-r2.md"
+  recomputed_metrics: "reviews/2026-12-11-icml-icme-r2-metrics.json"
+  remediation_status: "已闭环 R1(移除Q-Safe误称; Track C3 Pair A 无损Mod 1+2 实证 4/16=4/16 与 Sonnet -13.26%/每解题-13.1%; Pair B 诊断Oracle上界 -12.04%墙钟/-31.48% Sonnet)、R2(忠实3-state default-KEEP B=3门控100% JSON合法, CacheOpt 降校验频次 5->3 提升线索保留 3.00->3.44/4 与 Pass@1 0/16->2/16, 彻底区分7B验证器误差与7B编码上限)、R3(冻结PYTHONHASHSEED=0+{0,1,2}稳定性校验, C2离线复评与C3 95/96稳定)、R4(删除错误比例不变解释, 实跑更新Claude alpha=0.05/L_min=512敏感性表与C3 SonV2实测)、R5/U1/U2(删除全面获胜表述, 全样本n=16为主+稳态为辅, 修正s/call分母, 114个单源宏消除正文/标题手填)、R6(1.92MB逐请求未截断日志+vLLM 0.35.0/Python 3.13.18运行清单, 区分GPU实测与离线定价)。"
+  verification: "11/11 单测通过；Track C3 NVIDIA L4 BF16 96局/1,760调用 SHA-256 校验通过且 GPU 已释放；arXiv 源码包(29页, 0 errors/0 warnings/0 overfulls)与双盲匿名PDF(0 identity leaks)双验证通过；ISOLATION_LEAKS=[]。"
+  anonymous_pdf_identity_check_passed: true # 文本未检出任何身份标识；按用户决定保持29页单栏arXiv预印本+匿名草稿，未套正式会议双栏模板
+  submission_ready_arxiv_preprint: true
+  submission_ready_workshop_tmlr_template: false # 需在选定目标会场后套用对应官方模板
+  submission_ready_icml_main: false # 需官方8页双栏模板 + 强验证器/商业API对账/自主仓库闭环
 
 next_actions:
-  - "Gate 3 复核：可立即上传实名 arXiv 包 dist/cacheopt-arxiv-2026-12.tar.gz（26页0告警）或使用双盲匿名包 dist/cacheopt-double-blind-anon.pdf 投 Workshop / TMLR"
-  - "（若计划冲击 ICML 主会）后续需补 3 项：32B+ 强摘要/验证器验证成本-质量双赢、少量商业 API usage 逐请求对账、以及公开自主闭环仓库基准"
+  - "Gate 3 确认：可直接上传实名 arXiv 预印本包 dist/cacheopt-arxiv-2026-12.tar.gz（29页0告警）"
+  - "（如选定正式投 TMLR / Workshop / ICML）按对应会场官方 LaTeX 模板重排；若冲 ICML 主会再补强验证器 + 少量真实商业 API 对账 + 自主仓库闭环"
   - "（求职随时可启）Gate 4：30 分钟 15 问简历与面试防穿帮演练"

@@ -1,0 +1,21 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.35pt}
+\begin{tabular}{lcccccccccc}
+\toprule
+Track~C3 Policy ($n=16$, Reset Cache) & Chk & Clues & Hit(\%) & TTFT & Wall(s) & Val(s) & Son.(\$) & SonV2(\$) & \$/Sol & UT(\%) / Pass@1 \\
+\midrule
+Pair~A: SF + NoComp (Ceiling) & 0.0 & 4.00 & 22.5 & 1067.7 & 46.3 & 0.0 & 0.1615 & 0.1597 & 0.646 & 62.5 / 4/16 \\
+\textbf{Pair~A: CacheOpt (Mod.~1+2)} & 0.0 & 4.00 & 23.9 & 1056.4 & 48.4 & 0.0 & 0.1404 & 0.1387 & 0.562 & 60.0 / 4/16 \\
+\midrule
+\textit{Pair~B [Diag.]: SF + Oracle-$B3$} & 5.0 & 4.00 & 27.1 & 809.8 & 38.9 & 0.0 & 0.1201 & 0.1184 & 0.480 & 66.2 / 4/16 \\
+\textit{\textbf{Pair~B [Diag.]: CacheOpt + Oracle}} & 3.0 & 4.00 & 27.8 & 830.6 & 40.4 & 0.0 & 0.1087 & 0.1071 & 0.435 & 65.0 / 4/16 \\
+\midrule
+Pair~C: SF + 3-State Gate ($B=3$) & 5.0 & 3.00 & 23.7 & 951.6 & 51.8 & 7.9 & 0.1526 & 0.1508 & --- & 42.5 / 0/16 \\
+\textbf{Pair~C: CacheOpt + 3-State Gate} & 3.0 & 3.44 & 23.2 & 1012.2 & 52.4 & 5.6 & 0.1409 & 0.1392 & 1.127 & 47.5 / 2/16 \\
+\bottomrule
+\end{tabular}
+\caption{Track~C3 (Factorized Module Attribution, Diagnostic Oracle-Retention Upper Bound, and Faithful 3-State Default-KEEP Gate): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, vLLM~\TrackCThreeVllmVer{}, Python~\TrackCThreePyVer{}, \TrackCThreeNTasks{} tasks $\times$ 6 conditions = \TrackCThreeNEpisodes{} episodes, \TrackCThreeMainReqs{} main + \TrackCThreeValReqs{} separate validator calls = \TrackCThreeTotalCalls{} calls; \texttt{data/real\_\allowbreak coding\_\allowbreak v3\_\allowbreak episodes.jsonl}). Every episode flushes vLLM KV cache via \texttt{POST /reset\_\allowbreak prefix\_\allowbreak cache} so all 6 conditions on task $i$ share an identical byte-for-byte \texttt{session\_tag}. UT(\%) and Pass@1 use deterministic \texttt{PYTHONHASHSEED=0} grading (\TrackCThreeStableCount{} runs invariant across seeds $\{0,1,2\}$). ``Son.'' uses the frozen \texttt{arXiv:2612.15434v1} snapshot ($\alpha=0.10, L_{\min}=1024$); ``SonV2'' uses the updated Claude schedule ($\alpha=0.05, L_{\min}=512$). \textbf{Pair~A (Pure Mod.~1+2, lossless)} preserves Pass@1 identically (4/16 vs.\ 4/16) while cutting modeled Sonnet cost by \TrackCThreePairASonAll{} (\TrackCThreePairASonVtwoAll{} under SonV2), \$/Solved by $\TrackCThreePairACpsDelta$, and post-warmup TTFT by \TrackCThreePairATtftWarm{}. \textbf{Pair~B (Diagnostic Oracle-Retention, NOT deployable)} isolates lossless scheduling upper bounds: \method{}+Oracle matches Pass@1 (4/16, UT 65.0\% vs.\ 62.5\%) while slashing TTFT \TrackCThreePairBTtftVsNoComp{}, total wall-clock \TrackCThreePairBWallVsNoComp{}, and Sonnet \TrackCThreePairBSonVsNoComp{} vs.\ \texttt{SF+NoComp} (\TrackCThreePairBSonVsSf{} vs.\ fixed $B=3$). \textbf{Pair~C (Faithful 3-State Gate, \TrackCThreeSgParseOk{} valid JSON)} shows \method{} reduces validator exposure ($5\to 3$ checks/ep), improving clue retention (\TrackCThreeSgCoClues{} vs.\ \TrackCThreeSgSfClues{}), Pass@1 (2/16 vs.\ 0/16), and Sonnet (\TrackCThreePairCSonVsSf{}), but 7B false-positive double-evictions and validator latency (\TrackCThreeSgCoValPerCall{}, wall \TrackCThreePairCWallVsNoComp{} vs.\ NoComp) still prevent beating lossless Pair~A on 7B.}
+\label{tab:real_coding_v3}
+\end{table}

@@ -1,0 +1,24 @@
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{lcccc}
+\toprule
+Benchmark \& Policy & Frozen ($\alpha=0.10, L_{\min}=1024$) & Comp. & Updated ($\alpha=0.05, L_{\min}=512$) & Comp. \\
+\midrule
+\multicolumn{5}{l}{\textit{SWE-smith 100 Real Traces (regret vs.\ per-schedule oracle)}} \\
+Anchored $k=5$ & $+38.23\%$ & 4.43 & $+56.13\%$ & 4.43 \\
+Anchored $k=10$ & $+12.17\%$ & 1.97 & $+21.75\%$ & 1.97 \\
+TokThresh (10K) & $+6.74\%$ & 1.28 & $+13.65\%$ & 1.28 \\
+\textbf{CacheOpt Agnostic} & \textbf{$+5.29\%$} & 0.66 & \textbf{$+4.68\%$} & 0.31 \\
+\midrule
+\multicolumn{5}{l}{\textit{Exp~5 Full-Stack 200 Scenarios (mean regret vs.\ coupled oracle)}} \\
+SF + Auto + $k=10$ & $+10.54\%$ & 3.58 & $+11.31\%$ & 3.54 \\
+SF + Auto + TokThresh & $+6.46\%$ & 5.63 & $+9.00\%$ & 5.02 \\
+CacheOpt Uncoupled & $+14.68\%$ & 2.19 & $+25.06\%$ & 1.39 \\
+\textbf{CacheOpt Coupled ($k_{\min}=5$)} & \textbf{$+1.34\%$} & 5.05 & \textbf{$+1.36\%$} & 4.78 \\
+\bottomrule
+\end{tabular}
+\caption{Anthropic Pricing-Schedule Sensitivity (\texttt{data/pricing\_update\_sensitivity.json}): Frozen \texttt{arXiv:2612.15434v1} snapshot (\$2.00/\$0.20, $\alpha=0.10, L_{\min}=1024$) vs.\ updated Claude documentation (\$2.00/\$0.10, $\alpha=0.05, c_w=1.25, L_{\min}=512$). Reducing $\alpha$ and $L_{\min}$ is \emph{not} scale-invariant: fixed-period and token-threshold heuristics suffer sharply higher regret as cheaper cached reads penalize premature compaction, whereas \method{} automatically lengthens its renewal period (\RFourSweOldCoComp{}$\to$\RFourSweNewCoComp{} compactions on SWE-smith) and updates feasible breakpoints, holding Exp~5 mean regret near constant (\RFourEFiveOldCo{}$\to$\RFourEFiveNewCo{}).}
+\label{tab:pricing_sensitivity}
+\end{table}

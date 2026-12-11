@@ -1,4 +1,4 @@
-\begin{table}[t]
+\begin{table}[htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{2.0pt}
@@ -12,6 +12,6 @@ CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & 0.0 & 25.4 & 1076.8 & 0.1463 & 0.439
 \textbf{CacheOpt Coupled ($k_{\min}=5$)} & 2.4 & 39.3 & 799.9 & 0.1270 & 0.381 & 0.00755 & 61.7 & 4/12 (33.3\%) \\
 \bottomrule
 \end{tabular}
-\caption{Track~C1 (Aggressive $k_{\min}=5$ Operating Point): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 tasks $\times$ 18 turns = 864 streaming turns; \texttt{data/real\_coding\_unified\_vllm.jsonl}). Modeled commercial costs map vLLM measured token counts onto frozen Dec-2026 price cards. Aggressive coupled compaction ($2.4$ calls/ep) cuts Main-Turn TTFT ($-9.80\%$) and per-episode modeled Sonnet cost ($-9.86\%$), but repeated 7B re-summarization drops unit-test pass rate ($78.3\%\to 61.7\%$) and increases modeled Sonnet cost per solved task ($+12.2\%$, \$0.340$\to$\$0.381), motivating the quality-constrained and wall-clock-timed Track~C2 study below.}
+\caption{Track~C1 (Aggressive $k_{\min}=5$ Operating Point): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 tasks $\times$ 18 turns = 864 streaming turns; \texttt{data/real\_coding\_unified\_vllm.jsonl}). Modeled commercial costs map vLLM measured token counts onto the frozen \texttt{arXiv:2612.15434v1} price snapshot. Aggressive coupled compaction ($2.4$ calls/ep) cuts Main-Turn TTFT ($-9.80\%$) and per-episode modeled Sonnet cost ($-9.86\%$), but repeated 7B re-summarization drops unit-test pass rate ($78.3\%\to 61.7\%$) and increases modeled Sonnet cost per solved task ($+12.2\%$, \$0.340$\to$\$0.381), motivating the conservative $k_{\min}=10$ Track~C2 and factorized Track~C3 studies below.}
 \label{tab:real_coding_unified}
 \end{table}

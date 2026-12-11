@@ -2,6 +2,17 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-11 — 闭环 Codex R2 复审（R1–R6, U1–U2）与 Track C3 NVIDIA L4 96 局因子化归因实测
+- **R3 确定性多随机种子评分 + R4 更新版 Claude 价格敏感性（11/11 单测通过）**：
+  - 在 `src/run_real_coding_eval.py` 冻结 `PYTHONHASHSEED=0` 并加入 `{0,1,2}` 稳定性检测、逐项测试结果与 `test_suite_sha256`；离线复评 Track C2 80 份存档代码精确复现 2 份 `topo_sort_dag` 哈希敏感样本（Pass@1 完全不变）。
+  - 删除 `pricing.py` / `main.tex` 中错误的 `alpha=0.10` 比例不变说明；新增 `src/run_pricing_sensitivity.py` 实跑更新版 Claude（`$2.00/$0.10, alpha=0.05, c_w=1.25, L_min=512`）敏感性（`data/pricing_update_sensitivity.json` + Table 7）：SWE-smith 上固定周期与阈值大幅恶化（`k=5 +38.23% -> +56.13%`, `Tok10K +6.74% -> +13.65%`），而 `CacheOpt` 自动降频（`0.66 -> 0.31`）反降 regret（`+5.29% -> +4.68%`），Exp 5 稳在 `+1.36%`。
+- **Track C3（NVIDIA L4 BF16, vLLM 0.35.0, Python 3.13.18, 96 局 / 1,632 主请求 + 128 独立验证器调用 = 1,760 模型调用, 0 报错, 已释放 GPU）**：
+  - 每局前执行 `POST /reset_prefix_cache`（`VLLM_SERVER_DEV_MODE=1`, `http_200` 核验），同题 6 条件共享字节一致 `session_tag`，零标签混杂；完整落盘 `real_coding_v3_episodes.jsonl`（239 KB）、`real_coding_v3_requests.jsonl`（1.92 MB 未截断）与 `real_coding_v3_manifest.json`（SHA-256 全量逐字节校验一致）。
+  - **Pair A（纯 Module 1+2 无损隔离）**：`no_comp_cacheopt` 严格保住 Pass@1（`4/16 = 4/16`, `16/16` 种子稳定），Sonnet 折算降 **`-13.26% [-15.57%, -10.99%]`**（更新版 SonV2 **`-13.33%`**），每解题成本降 **`-13.1%`**（`$0.646 -> $0.562`），稳态 TTFT 降 `-1.88% [-3.38%, -0.46%]`；同时确立 7B 全量无损上限为 `4/16 (62.5% UT)`。
+  - **Pair B（诊断性 Oracle-Retention 上界，非部署基线）**：`oracle_evict_cacheopt` 对比 `no_comp_sf` 保持 `4/16` Pass@1（UT `65.0% vs 62.5%`）并全面大幅降本提速：TTFT **`-21.78%`**、总墙钟 **`-12.04% [-18.01%, -5.90%]`**、Sonnet **`-31.48%`**（每解题 `-32.7%`）、DeepSeek **`-22.59%`**；对比固定 $B=3$ 降校验 `5->3` 次、Sonnet 再省 **`-9.58%`**。
+  - **Pair C（忠实 TokenPilot v2 三态默认保留门控 `active -> completed -> evictable`, $B=3$, 100.0% 合法 JSON）**：`tp_safegate_cacheopt` 降校验频次 `5->3` 次，直接压低 7B 误剔暴露并全面优于固定 $B=3$（保留线索 **`3.44/4 vs 3.00/4`**、`9/16 vs 4/16` 满线索、Pass@1 **`2/16 vs 0/16`**、UT `47.5% vs 42.5%`、Sonnet **`-7.72%`**）；但即使 100% 合法 JSON + 二阶段保守门控，本地 7B 零样本验证器仍有 `7/16` 题误剔且增加 `1.88 s/call`（总墙钟 `+12.93%` vs NoComp），彻底厘清调度器与 7B 验证器边界。
+- **R5/U1/U2/R6 单源全宏化与 29 页双产物定稿**：新建 `src/analyze_track_c.py` 统一计算全样本 ($n=16$) 与稳态 ($n=15$) 配对 bootstrap CI（10,000 resamples, seed=42）与 `s/call` 分母，导出 114 个自动宏；重绘 Figure 7（视觉零重叠）；三遍重编验证实名 arXiv 包 `dist/cacheopt-arxiv-2026-12.tar.gz`（29 页，0 errors / 0 warnings / 0 overfulls）与双盲匿名草稿 `dist/cacheopt-double-blind-anon.pdf`（0 identity leaks）。
+
 ## 2026-12-11 — 逐条闭环 Codex ICML 冷审（C1/C2/C3/C5/M1–M5/W1–W2）与 Track C2 L4 80 局真机审计
 - **C1 & C3 核心数学与计费模型修复（9/9 单测通过）**：
   - 修正 Corollary 1 为精确含写入附加费形式 $\alpha_{\mathrm{eff}}(Q, m)=(1-m)+m[Q\alpha+(1-Q)c_w]$ 及 $C_{\mathrm{bust}}(Q, m)=C_{\mathrm{call}}(m)+mQ(c_w-\alpha)S$，写入确定性单测核验 `(Q=0.5, alpha=0.10, c_w=1.25, m=1) -> 0.675` 与 `bill_turn_explicit_or_auto` 9 位小数一致。
