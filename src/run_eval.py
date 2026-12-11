@@ -187,7 +187,8 @@ def build_episode_turns(
                     sz,
                     f"{bid}_{episode_idx}_v{vers[bid]}",
                 )
-            blocks.append(ContextBlockSpec(bid, _approx_tokens(content), p, content=content))
+            pin = 0 if bid == "sys_prompt" else (1 if bid == "core_tools" else 2)
+            blocks.append(ContextBlockSpec(bid, _approx_tokens(content), p, pin_group=pin, content=content))
 
         # Cycle target query across all 4 mutable blocks so accuracy tests full-context attention
         target_block = ["repo_map", "rag_docs", "session_meta", "live_logs"][t % 4]
@@ -218,9 +219,9 @@ def order_blocks_for_condition(
         bmap = {b.block_id: b for b in blocks}
         return [bmap[i] for i in order_ids if i in bmap]
     if condition == "static_first":
-        return sorted(blocks, key=lambda b: (b.p_mut, b.block_id))
+        return sorted(blocks, key=lambda b: (b.pin_group, b.p_mut, b.block_id))
     if condition == "size_desc":
-        return sorted(blocks, key=lambda b: (0 if b.p_mut == 0 else 1, -b.size, b.block_id))
+        return sorted(blocks, key=lambda b: (b.pin_group, 0 if b.p_mut == 0 else 1, -b.size, b.block_id))
     if condition == "cacheopt_oracle":
         return optimal_block_order(blocks)
     if condition == "cacheopt_online":

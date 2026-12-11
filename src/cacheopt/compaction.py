@@ -77,10 +77,18 @@ class PricingAwareCompactionController:
         current_total_input_tokens: int,
         current_summary_tokens: int,
         current_tail_tokens: int,
-        remaining_turns_estimate: int,
+        remaining_turns_estimate: int | None = None,
     ) -> CompactionDecision:
-        """Return online decision whether to trigger anchored compaction AFTER the current turn."""
-        if remaining_turns_estimate <= 0 or current_tail_tokens <= 0:
+        """Return online decision whether to trigger anchored compaction AFTER the current turn.
+
+        If ``remaining_turns_estimate`` is None (horizon-agnostic deployment where total episode
+        length T is unknown), the controller uses a purely causal renewal check: once the session
+        has already survived ``k_thresh = round(k*)`` turns since the last compaction, it projects
+        remaining savings over one renewal cycle ``k_thresh`` (no peeking at future T).
+        """
+        if current_tail_tokens <= 0:
+            return CompactionDecision(False, float("inf"), self.turns_since_compaction, 0.0, 0.0, "empty_tail")
+        if remaining_turns_estimate is not None and remaining_turns_estimate <= 0:
             return CompactionDecision(False, float("inf"), self.turns_since_compaction, 0.0, 0.0, "end_of_session")
 
         p = self.prov
@@ -101,8 +109,9 @@ class PricingAwareCompactionController:
         live_k_star = math.sqrt(2.0 * est_c_bust / max(1e-12, live_alpha_u))
         k_thresh = max(self.min_period, int(round(live_k_star)))
 
+        eff_remaining = k_thresh if remaining_turns_estimate is None else remaining_turns_estimate
         saved_tokens = max(0, (current_summary_tokens + current_tail_tokens) - new_sum_tok)
-        horizon_saving = (remaining_turns_estimate * saved_tokens * p.hit_usd_per_m) / 1e6
+        horizon_saving = (eff_remaining * saved_tokens * p.hit_usd_per_m) / 1e6
 
         if self.turns_since_compaction >= k_thresh and horizon_saving > self.safety_margin * est_c_bust:
             return CompactionDecision(
