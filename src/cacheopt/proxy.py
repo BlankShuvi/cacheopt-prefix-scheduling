@@ -40,9 +40,11 @@ class CacheOptMiddleware:
         )
         self._last_ordered: List[ContextBlockSpec] = []
         self._last_bp_plan: BreakpointPlan | None = None
+        self._last_history_cached: bool = True
 
     def start_session(self, initial_blocks: Sequence[ContextBlockSpec]) -> None:
         self._last_ordered = self.order_scheduler.start_new_session(initial_blocks)
+        self._last_history_cached = True
         self.compaction_controller.reset()
 
     def build_anthropic_payload(
@@ -62,9 +64,15 @@ class CacheOptMiddleware:
         scored_seq = [
             (b.block_id, b.size, self.order_scheduler.estimate_p(b.block_id)) for b in ordered
         ]
-        bp_plan = optimal_breakpoints_dp(scored_seq, self.prov, horizon_turns=max(2, horizon))
+        hist_tok = sum(max(1, len(str(m.get("content", ""))) // 4) for m in conversation_messages)
+        dp_seq = list(scored_seq)
+        has_hist = hist_tok > 0 and len(conversation_messages) > 0
+        if has_hist:
+            dp_seq.append(("__history__", hist_tok, 0.08))
+        bp_plan = optimal_breakpoints_dp(dp_seq, self.prov, horizon_turns=max(2, horizon))
         self._last_bp_plan = bp_plan
         bp_set = set(bp_plan.breakpoints)
+        self._last_history_cached = (len(ordered) + 1) in bp_set if has_hist else True
 
         system_blocks: List[Dict[str, Any]] = []
         for idx, blk in enumerate(ordered, start=1):
@@ -73,13 +81,18 @@ class CacheOptMiddleware:
                 entry["cache_control"] = {"type": "ephemeral"}
             system_blocks.append(entry)
 
+        out_messages = [dict(m) for m in conversation_messages]
+        if has_hist and self._last_history_cached:
+            out_messages[-1]["cache_control"] = {"type": "ephemeral"}
+
         return {
             "system": system_blocks,
-            "messages": list(conversation_messages),
+            "messages": out_messages,
             "_cacheopt_meta": {
                 "order": [b.block_id for b in ordered],
                 "did_reorder": did_reorder,
                 "breakpoints": list(bp_plan.breakpoints),
+                "history_cached": self._last_history_cached,
                 "expected_saving_usd_per_turn": round(bp_plan.expected_saving_per_turn_usd, 6),
             },
         }
@@ -110,18 +123,35 @@ class CacheOptMiddleware:
             },
         }
 
+    def estimated_upstream_survival_q(self) -> float:
+        """Return effective survival probability Q_eff of conversation history given Modules 1 & 2.
+
+        If an explicit-breakpoint provider left the conversation history unmarked (Module 2
+        determined Q_ctx <= Q*), unmarked history always pays the full miss rate (Q_eff = 0).
+        """
+        if self.prov.max_breakpoints > 0 and not self._last_history_cached:
+            return 0.0
+        q = 1.0
+        for blk in self._last_ordered:
+            p_hat = self.order_scheduler.estimate_p(blk.block_id)
+            q *= max(0.0, min(1.0, 1.0 - p_hat))
+        return q
+
     def check_compaction(
         self,
         new_turn_tokens: int,
         current_total_input_tokens: int,
         current_summary_tokens: int,
         current_tail_tokens: int,
-        remaining_turns_estimate: int,
+        remaining_turns_estimate: int | None = None,
+        coupled: bool = True,
     ) -> CompactionDecision:
         self.compaction_controller.observe_turn_growth(new_turn_tokens)
+        q_ctx = self.estimated_upstream_survival_q() if coupled else 1.0
         return self.compaction_controller.decide(
             current_total_input_tokens=current_total_input_tokens,
             current_summary_tokens=current_summary_tokens,
             current_tail_tokens=current_tail_tokens,
             remaining_turns_estimate=remaining_turns_estimate,
+            upstream_survival_q=q_ctx,
         )

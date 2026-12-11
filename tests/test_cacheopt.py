@@ -145,6 +145,32 @@ class TestCacheOptTheorems(unittest.TestCase):
         b2 = bill_turn_explicit_or_auto(seq, seq, 100, prov, prev_breakpoints=[2], curr_breakpoints=[2])
         self.assertEqual(b2.hit_tokens, 5000)
 
+    def test_coupled_renewal_law_adapts_to_upstream_churn(self) -> None:
+        from cacheopt import PricingAwareCompactionController
+        import math
+
+        prov = PROVIDERS["deepseek_v41_flash"]  # alpha = 0.02
+        ctrl = PricingAwareCompactionController(prov)
+        k_static = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=1.0)
+        k_coupled = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=0.2)
+        expected_ratio = math.sqrt((0.2 * prov.alpha + 0.8) / prov.alpha)
+        self.assertAlmostEqual(k_static / k_coupled, expected_ratio, places=6)
+        self.assertLess(k_coupled, k_static / 5.0)
+
+        mw = CacheOptMiddleware(provider_key="deepseek_v41_flash")
+        blks = [
+            ContextBlockSpec("sys", 1000, 0.0, pin_group=0, content="sys"),
+            ContextBlockSpec("vol", 2000, 0.9, pin_group=1, content="v0"),
+        ]
+        mw.start_session(blks)
+        for t in range(6):
+            blks[1] = ContextBlockSpec("vol", 2000, 0.9, pin_group=1, content=f"v{t}")
+            mw.build_openai_messages(blks, [])
+        q_est = mw.estimated_upstream_survival_q()
+        self.assertLess(q_est, 0.45)
+        dec = mw.check_compaction(1500, 12000, 0, 9000, remaining_turns_estimate=None, coupled=True)
+        self.assertLess(dec.live_k_star, ctrl.theoretical_k_star(3000, 1500, upstream_survival_q=1.0))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
