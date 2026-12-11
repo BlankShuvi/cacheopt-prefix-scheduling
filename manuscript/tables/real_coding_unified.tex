@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Full-Stack Policy & Comp. & Hit (\%) & TTFT (ms) & Sonnet (\$) & DS 50$\times$ (\$) & GLM 5$\times$ (\$) & UT (\%) & Pass@1 (\%) \\
+\midrule
+Static-First + Auto + $k=10$ & 1.0 & 31.6 & 887.8 & 0.1415 & 0.00828 & 0.00886 & 78.3 & 41.7 \\
+Size-Desc + Auto + $k=10$ & 1.0 & 17.9 & 1044.2 & 0.1647 & 0.00976 & 0.01006 & 71.7 & 33.3 \\
+CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & 0.0 & 25.4 & 1076.8 & 0.1463 & 0.00986 & 0.01038 & 68.3 & 33.3 \\
+\textbf{CacheOpt Unified Coupled} & 2.4 & \textbf{39.3} & \textbf{799.9} & \textbf{0.1270} & \textbf{0.00755} & \textbf{0.00827} & 61.7 & 33.3 \\
+\bottomrule
+\end{tabular}
+\caption{Track~C: Live GPU 3-module unified real-codebase evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 executable Python tasks $\times$ 4 stacks $\times$ 18 turns = 864 streaming turns + live LLM summarizer calls; generated directly from \texttt{data/real\_coding\_unified\_vllm.jsonl}). All three modules run simultaneously with zero prior $p_i$ and zero knowledge of $T$.}
+\label{tab:real_coding_unified}
+\end{table}

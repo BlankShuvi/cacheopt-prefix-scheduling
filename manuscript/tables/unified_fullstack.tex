@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{lcccccc}
+\toprule
+End-to-End Full-Stack Policy & S3 Mean & S3 p95 & S3 Max & S1 Cold & Pure-Static & Coupled $\Delta$ \\
+\midrule
+Static-First + Auto + NoComp & +102.31\% & +332.92\% & +687.82\% & +101.42\% & +28.18\% & -35.8\% \\
+Static-First + Tool-End BP + $k=10$ & +73.06\% & +287.73\% & +381.50\% & +74.66\% & +136.31\% & -28.2\% \\
+Static-First + Auto + $k=20$ & +30.61\% & +96.85\% & +143.09\% & +30.85\% & +4.70\% & -18.1\% \\
+CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & +18.63\% & +81.36\% & +112.69\% & +20.11\% & +1.35\% & -11.1\% \\
+Size-Desc + Auto + $k=10$ & +15.48\% & +37.60\% & +58.60\% & +14.80\% & +5.38\% & -10.6\% \\
+Static-First + Auto + $k=10$ & +11.62\% & +30.18\% & +48.58\% & +11.38\% & +5.38\% & -7.8\% \\
+Static-First + Auto + $k=5$ & +7.23\% & +25.60\% & +65.13\% & +6.87\% & +17.77\% & -4.0\% \\
+\textbf{CacheOpt Unified Coupled (Cor.~1)} & \textbf{+2.17\%} & \textbf{+8.98\%} & \textbf{+31.69\%} & \textbf{+3.47\%} & \textbf{+1.35\%} & --- \\
+\textit{CacheOpt Oracle Coupled (Bound)} & +0.77\% & +4.73\% & +14.18\% & +1.01\% & +0.10\% & +1.4\% \\
+\bottomrule
+\end{tabular}
+\caption{Experiment~5: Unified 3-module end-to-end generality benchmark across 200 unselected random scenarios (6 providers $\times$ 4 balanced regimes including 25\% pure-static prefixes, $T\in[5,80]$, $\bar{u}\in[200,6000]$; generated directly from \texttt{data/unified\_fullstack\_results.jsonl}). All columns report mean/p95/max regret relative to the per-scenario best stack; ``Coupled $\Delta$'' shows mean cost change of \method{} Unified Coupled vs.\ each row. Naive uncoupled composition degrades to $+18.63\%$ regret (losing to Static-First+$k=10$); Corollary~1 ($\alpha_{\mathrm{eff}}$) cuts mean regret $8.6\times$ to $+2.17\%$ and ranks \#1 across all 4 regimes and all 6 providers with zero per-scenario tuning.}
+\label{tab:exp5_unified_fullstack}
+\end{table}

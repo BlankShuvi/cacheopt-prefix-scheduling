@@ -1,6 +1,6 @@
 # CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cache Scheduling for Multi-Turn LLM Agents
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_runner.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_unified.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **CacheOpt** is a zero-dependency Python scheduling library, drop-in OpenAI/Anthropic/vLLM middleware, and reproducible evaluation suite for minimizing real billed dollar cost and Time-to-First-Token (TTFT) latency in multi-turn LLM agents under heterogeneous prefix-cache pricing.
@@ -45,6 +45,15 @@ We evaluated `CacheOpt` on live NVIDIA Tesla T4 hardware running `vllm serve --e
 
 ![Real Codebase Debugging and Live LLM Compaction](figures/fig_real_coding.png)
 
+## Unified 3-Module Generality: Corollary 1 ($\alpha_{\mathrm{eff}}$), Exp 5 & Live NVIDIA L4 BF16 Track C
+
+When all three modules run simultaneously without coupling, upstream mutable context blocks (survival $Q_{\mathrm{ctx}} = \prod_i (1 - p_i)$) invalidate trailing append-only history, causing naive uncoupled compaction ($\alpha$) to under-compact and lose to simple `Static-First + k=10`. Coupling Modules 1--3 via **Corollary 1** ($\alpha_{\mathrm{eff}} = Q_{\mathrm{eff}}\alpha + (1 - Q_{\mathrm{eff}})$, $k^*_{\mathrm{coupled}} = \sqrt{2 C_{\mathrm{bust}} / (\alpha_{\mathrm{eff}} \bar{u})}$) + full-prompt breakpoint DP solves this under **one unmodified zero-tuning policy**:
+
+- **Exp 5 (200 Unselected Random Full-Stack Scenarios, 6 Providers × 4 Regimes incl. 25% Pure-Static)** (`data/unified_fullstack_results.jsonl`): Cuts mean regret **8.6×** from `+18.63%` (uncoupled) to **`+2.17%`** (p95 `+8.98%`, max `+31.69%`), ranking **#1 across all 4 regimes** (`pure_static_prefix` `+1.35%` vs. `+17.77%` for `k=5`) and **#1 across all 6 providers** (DeepSeek `+1.28%` vs. `+52.03%` uncoupled).
+- **Track C (Live NVIDIA L4 GPU, Full BF16 `Qwen2.5-Coder-7B-Instruct`, 12 Tasks × 4 Stacks × 18 Turns = 864 Streaming Turns + Live Summarizers, 0 Errors)** (`data/real_coding_unified_vllm.jsonl`): **12/12 paired 95% Bootstrap CIs strictly `< 0`**: beats `Static-First + k=10` by **-9.80% TTFT**, **-9.86% Sonnet BP**, **-8.64% DeepSeek**, and **-6.55% GLM**; beats uncoupled `CacheOpt` by **-25.74% TTFT** and **-23.40% DeepSeek**; beats `Size-Desc + k=10` by **-23.13% TTFT** (while candidly reporting the 7B frequent-summarization unit-test trade-off: `61.7%` vs. `78.3%`, `33.3%` Pass@1).
+
+![Unified 3-Module Coupled Generality](figures/fig_unified_coupled.png)
+
 ## Quick Start & Reproducibility
 
 ```bash
@@ -73,12 +82,12 @@ Click the **Open in Colab** badge above to launch [`notebooks/colab_runner.ipynb
 
 ## Repository Layout
 
-- `manuscript/main.tex` & `manuscript/main.pdf` — Complete 16-page paper manuscript (zero warnings, formal proofs in Appendix A)
+- `manuscript/main.tex` & `manuscript/main.pdf` — Complete 24-page main-venue manuscript (zero warnings, formal proofs in Appendix A, 4,080 live vLLM turns across T4 & L4 BF16)
 - `src/cacheopt/` — Core zero-dependency library (`pricing.py`, `ordering.py`, `breakpoints.py`, `compaction.py`, `proxy.py`)
-- `tests/test_cacheopt.py` — Brute-force global optimality & middleware unit tests (6/6 passing)
-- `src/run_sim_suite.py` & `src/run_rq4_ablations.py` — 6-provider billing stress suite, 18-cell compaction grid, and RQ4 boundary ablations
-- `src/run_eval.py` — Resumable streaming TTFT + Prometheus KV-hit + accuracy evaluator (`mock`, `vllm`, `openai_compatible`)
-- `src/analyze_and_plot.py` & `src/gen_paper_tables.py` — Raw JSONL → zero-hallucination LaTeX table generators (with paired 95% bootstrap CIs)
-- `notebooks/colab_runner.ipynb` — End-to-end Google Colab runner with Drive persistence & auto GPU release
-- `data/` — Raw JSONL experiment logs (`sim_suite_results.jsonl`, `rq4_ablations.jsonl`, `results_vllm_full.jsonl`, `summary_vllm.json`)
-- `figures/` — 4 vector PDF & 300 DPI PNG figures + generator scripts
+- `tests/test_cacheopt.py` — Brute-force global optimality, Corollary 1 coupling & middleware unit tests (7/7 passing)
+- `src/run_sim_suite.py`, `src/run_rq4_ablations.py`, `src/run_main_venue_ablations.py`, `src/run_swe_trace_eval.py`, `src/run_unified_fullstack_eval.py` — Full multi-provider, boundary, SWE-smith trace, and 200-scenario unified benchmarks
+- `src/run_eval.py` & `src/run_real_coding_eval.py` — Live vLLM evaluators (`ordering`, `compaction`, and `unified` 3-module Track C with isolated subprocess Python unit-test grading)
+- `src/analyze_and_plot.py` & `src/gen_paper_tables.py` — Raw JSONL → 12 zero-hallucination LaTeX tables
+- `notebooks/` — End-to-end Google Colab GPU runners (`colab_runner.ipynb`, `colab_main_venue_runner.ipynb`, `colab_track_c_unified.ipynb`)
+- `data/` — Raw SHA-256-verified JSONL experiment logs
+- `figures/` — 7 vector PDF & 300 DPI PNG figures + generator scripts

@@ -2,6 +2,15 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-11 — 全栈通用性攻关收官（Corollary 1 + Exp 5 200 未筛选场景 + Track C L4 BF16 真机实测，24 页零警告定稿）
+- **正面攻破「分模块特化、缺乏通用性」质疑**：
+  - 在 200 未筛选随机全栈场景（全部 3 模块同时开启、严格不可变 append-only 历史段、均衡 4 负载形态含 25% 纯静态前缀 × 6 服务商）上，定位并实证了**跨模块耦合失效**：旧版未耦合 Theorem 3 忽略上游可变块失效概率 $Q_{\mathrm{ctx}}$（以及 Haiku `L_min=4096` 下仅对上下文块做 DP 漏掉对话历史的问题），平均 regret 高达 **+18.63%**（DeepSeek 达 +52.03%），反而输给简单 `Static-First + k=10`（+11.62%）。
+  - 推导出 **Corollary 1 跨模块耦合更新律** $\alpha_{\mathrm{eff}} = Q_{\mathrm{eff}}\alpha + (1 - Q_{\mathrm{eff}})$ 并升级 `src/cacheopt/compaction.py` + `src/cacheopt/proxy.py`（7/7 单测全绿，且验证 Exp 3 / 4D / SWE 历史数据 0 漂移）：**单一零调参策略**将 200 未筛选场景平均 regret 砍 **8.6× 至 +2.17%**（p95 +8.98%、max +31.69%），4 种形态与 6 家厂商全第一。
+- **Track C（NVIDIA L4 24GB 满血 BF16 `Qwen2.5-Coder-7B-Instruct` 真机三模块全栈实测，已释放 L4 GPU）**：
+  - 完成 12 真实 Python 代码库单测任务 × 4 套全栈方案 × 18 轮 = **48 局（864 实测流式请求 + 65 次活体 LLM 摘要调用，0 报错）**，结果无损回收至 `data/real_coding_unified_vllm.jsonl`（SHA-256 `80592e1d...89447d7` 校验通过）并立即断开删除 L4 运行时（未触碰 Paper 03）。
+  - **12/12 配对 95% Bootstrap CI 严格 < 0**：`CacheOpt Unified Coupled` 相对 `sf_k10` 降 TTFT **-9.80%**、省 Sonnet BP **-9.86%**、省 DeepSeek **-8.64%**、省 GLM **-6.55%**；相对未耦合 `CacheOpt` 降 TTFT **-25.74%**、省 DeepSeek **-23.40%**；同时在论文 §6.9 与 §7 诚实披露 7B 多次摘要导致的细分单测权衡（`61.7%` vs `78.3%`，`Pass@1` `33.3%` 持平 `sizedesc_k10`/`uncoupled`）。
+- **最终 24 页零警告定稿**：新增 Figure 7（`figures/fig_unified_coupled.pdf`）、Table 11（`unified_fullstack.tex`）与 Table 12（`real_coding_unified.tex`），累计 **4,080 轮真实 GPU vLLM 实测**；重编 `manuscript/main.pdf`（**24 页，948 KB，0 警告、0 Overfull、0 禁用 AI 词、0 散文长破折号、7/7 编号公式全引、20/20 BibTeX、0 资产泄露**），逐页视觉抽检 P18–P21 无瑕疵。
+
 ## 2026-12-11 — 顶会主会加强版全部落盘（逐条正面打穿 10 项自我质疑，21 页零警告定稿）
 - **合规红线坚守**：严格拒绝引入任何公司内部网关/密钥，100% 使用个人公开数据与个人 Colab GPU 开源模型完成全部主会级加强实验，全仓资产隔离扫描 `ISOLATION_LEAKS = []`。
 - **理论与公式修补**：经 CrossRef / `arxiv` MCP 补引 Smith (1956)、Harris (1913/1990) EOQ、`yang2025swesmith`、`badertdinov2025swerebench`、`hui2024qwen25coder`（共 20/20 核验 BibTeX）；对齐 Theorem 2 公式与代码为 $Q^*(H)=\frac{H}{H-1}\frac{c_w-1}{c_w-\alpha}$；新增 Proposition 1 坦诚联合 $(\pi, B)$ 解耦边界；头条对比改以 `Static-First` 为主；修正 `pin_group`（`sys_prompt=0, core_tools=1`）。

@@ -50,11 +50,11 @@ gates:
 
 links:
   github_repo: "https://github.com/BlankShuvi/cacheopt-prefix-scheduling"
-  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_runner.ipynb"
+  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_unified.ipynb"
   overleaf_project: ""
   arxiv_id: ""
 
 next_actions:
-  - "Gate 3（等待用户拍板）：审阅 21 页主会加强版定稿 manuscript/main.pdf（0 警告 / 0 Overfull / 0 禁用词 / 20/20 核验引用 / 6 矢量图 / 10 数据直出表 / 3,216 轮真机 GPU 实测 + 100 条真实 SWE-smith 轨迹）"
+  - "Gate 3（等待用户拍板）：审阅 24 页主会加强+全栈通用定稿 manuscript/main.pdf（0 警告 / 0 Overfull / 0 禁用词 / 7/7 编号公式全引 / 20/20 核验引用 / 7 矢量图 / 12 数据直出表 / 4,080 轮 T4+L4 BF16 真机 GPU 实测 + Exp 5 200 未筛选全栈场景 + 100 条 SWE-smith 轨迹）"
   - "用户拍板后执行：填写真实作者署名并打包 arXiv 源码上传（cs.AI / cs.DC / cs.SE） + 投递 TMLR / COLM / MLSys"
   - "启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"
