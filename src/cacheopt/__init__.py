@@ -9,11 +9,18 @@ from .ordering import (
     odds_to_size,
     optimal_block_order,
 )
-from .pricing import PROVIDERS, ProviderPricing, TurnBilling, bill_turn_explicit_or_auto
+from .pricing import (
+    PROVIDERS,
+    SENSITIVITY_PROVIDERS,
+    ProviderPricing,
+    TurnBilling,
+    bill_turn_explicit_or_auto,
+)
 from .proxy import CacheOptMiddleware
 
 __all__ = [
     "PROVIDERS",
+    "SENSITIVITY_PROVIDERS",
     "ProviderPricing",
     "TurnBilling",
     "bill_turn_explicit_or_auto",

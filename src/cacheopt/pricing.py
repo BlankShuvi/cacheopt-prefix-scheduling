@@ -1,10 +1,12 @@
 """Exact multi-provider prefix-cache price cards and turn-level billing engine.
 
-Frozen price-card snapshot grounded in Reischl et al. (arXiv:2612.15434, Table 1, Dec 2026).
-Note on Anthropic price-card updates: alternative Anthropic tiers with lower base/read prices
-(e.g., $1.00/$0.10 per 1M tokens) or smaller L_min (e.g., 512 tokens) retain the exact same
-dimensionless ratios alpha = 0.10 and c_w = 1.25, leaving Theorem 1 (rho_i), Theorem 2's
-cutoff Q*(H), and Corollary 1's normalized carrying rate alpha_eff(Q, m) invariant.
+Frozen price-card snapshot grounded in Reischl et al. (arXiv:2612.15434v1, Table 1).
+Important caveat on provider schedule updates: commercial API pricing evolves over time
+(for example, updated Claude documentation lists Sonnet 5.5 cached reads at $0.10/M on
+$2.00/M input, i.e., alpha = 0.05 rather than 0.10, with L_min = 512). Changing alpha
+and L_min alters BOTH the feasible breakpoint set and optimal renewal thresholds k*,
+so this module freezes the published literature snapshot in PROVIDERS and exposes
+updated schedules separately in SENSITIVITY_PROVIDERS for explicit sensitivity checks.
 
 Scope of the abstract cache model implemented here:
 - Deterministic prefix matching across consecutive turns within TTL (no idle TTL expiration).
@@ -67,6 +69,21 @@ PROVIDERS: Dict[str, ProviderPricing] = {
     ),
     "zai_glm53_flash": ProviderPricing(
         "zai_glm53_flash", "GLM-5.3-Flash", 0.15, 1.00, 0.030, 0.50, 64, 0
+    ),
+}
+
+# Separate sensitivity schedule reflecting updated Claude documentation
+# (input=$2.00/M, read=$0.10/M -> alpha=0.05, c_w=1.25, L_min=512).
+SENSITIVITY_PROVIDERS: Dict[str, ProviderPricing] = {
+    "anthropic_sonnet55_alpha005_l512": ProviderPricing(
+        "anthropic_sonnet55_alpha005_l512",
+        "Claude Sonnet 5.5 (alpha=0.05, L_min=512)",
+        2.00,
+        1.25,
+        0.100,
+        10.00,
+        512,
+        4,
     ),
 }
 

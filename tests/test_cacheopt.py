@@ -211,6 +211,36 @@ class TestCacheOptTheorems(unittest.TestCase):
         self.assertEqual(b.write_tokens, 1200)
         self.assertEqual(b.uncached_tokens, 0)
 
+    def test_r3_deterministic_hash_seed_grading_detects_instability(self) -> None:
+        """Verify R3 multi-seed grader freezes PYTHONHASHSEED and flags set-order instability."""
+        from run_real_coding_eval import CODING_TASKS, grade_python_solution_detailed
+
+        topo = next(t for t in CODING_TASKS if t.task_id == "topo_sort_dag")
+        # Reference solution must pass 5/5 and be stable across all seeds
+        ref = grade_python_solution_detailed(topo.reference_code, topo, hash_seeds=(0, 1, 2))
+        self.assertTrue(ref["pass_at_1"])
+        self.assertEqual(ref["unit_test_pass_rate"], 1.0)
+        self.assertTrue(ref["seed_stable"])
+        self.assertEqual(len(ref["per_test_results"]), 5)
+        self.assertEqual(ref["primary_hash_seed"], 0)
+        # Re-running with seed 0 is bit-for-bit reproducible
+        ref2 = grade_python_solution_detailed(topo.reference_code, topo, hash_seeds=(0, 1, 2))
+        self.assertEqual(ref["ut_by_seed"], ref2["ut_by_seed"])
+        self.assertEqual(ref["test_suite_sha256"], ref2["test_suite_sha256"])
+
+    def test_r4_updated_anthropic_schedule_changes_cutoff_and_k_star(self) -> None:
+        """Verify R4: alpha=0.05, L_min=512 is NOT invariant to alpha=0.10, L_min=1024."""
+        from cacheopt import SENSITIVITY_PROVIDERS, PricingAwareCompactionController
+
+        p_old = PROVIDERS["anthropic_sonnet55"]
+        p_new = SENSITIVITY_PROVIDERS["anthropic_sonnet55_alpha005_l512"]
+        self.assertAlmostEqual(p_old.alpha, 0.10, places=9)
+        self.assertAlmostEqual(p_new.alpha, 0.05, places=9)
+        self.assertNotAlmostEqual(p_old.survival_cutoff_q, p_new.survival_cutoff_q, places=3)
+        k_old = PricingAwareCompactionController(p_old).theoretical_k_star(6000, 1500, 1.0, True)
+        k_new = PricingAwareCompactionController(p_new).theoretical_k_star(6000, 1500, 1.0, True)
+        self.assertGreater(k_new, k_old)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

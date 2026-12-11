@@ -1,0 +1,178 @@
+{
+  "swe_smith_100": {
+    "frozen_alpha010_l1024": {
+      "provider": "anthropic_sonnet55",
+      "alpha": 0.1,
+      "write_mult": 1.25,
+      "min_cache_tokens": 1024,
+      "survival_cutoff_q": 0.217391,
+      "policies": {
+        "no_compaction": {
+          "mean_usd": 0.169867,
+          "regret_vs_best_pct": 6.67,
+          "mean_compactions": 0
+        },
+        "anchored_k5": {
+          "mean_usd": 0.22013,
+          "regret_vs_best_pct": 38.23,
+          "mean_compactions": 4.43
+        },
+        "anchored_k10": {
+          "mean_usd": 0.178637,
+          "regret_vs_best_pct": 12.17,
+          "mean_compactions": 1.97
+        },
+        "anchored_k20": {
+          "mean_usd": 0.166616,
+          "regret_vs_best_pct": 4.63,
+          "mean_compactions": 0.68
+        },
+        "token_thresh_10k": {
+          "mean_usd": 0.169986,
+          "regret_vs_best_pct": 6.74,
+          "mean_compactions": 1.28
+        },
+        "cacheopt_agnostic": {
+          "mean_usd": 0.16767,
+          "regret_vs_best_pct": 5.29,
+          "mean_compactions": 0.66
+        },
+        "cacheopt_oracle_T": {
+          "mean_usd": 0.159249,
+          "regret_vs_best_pct": 0.0,
+          "mean_compactions": 0.19
+        }
+      }
+    },
+    "updated_alpha005_l512": {
+      "provider": "anthropic_sonnet55_alpha005_l512",
+      "alpha": 0.05,
+      "write_mult": 1.25,
+      "min_cache_tokens": 512,
+      "survival_cutoff_q": 0.208333,
+      "policies": {
+        "no_compaction": {
+          "mean_usd": 0.132879,
+          "regret_vs_best_pct": 1.49,
+          "mean_compactions": 0
+        },
+        "anchored_k5": {
+          "mean_usd": 0.204408,
+          "regret_vs_best_pct": 56.13,
+          "mean_compactions": 4.43
+        },
+        "anchored_k10": {
+          "mean_usd": 0.159393,
+          "regret_vs_best_pct": 21.75,
+          "mean_compactions": 1.97
+        },
+        "anchored_k20": {
+          "mean_usd": 0.140383,
+          "regret_vs_best_pct": 7.23,
+          "mean_compactions": 0.68
+        },
+        "token_thresh_10k": {
+          "mean_usd": 0.148799,
+          "regret_vs_best_pct": 13.65,
+          "mean_compactions": 1.28
+        },
+        "cacheopt_agnostic": {
+          "mean_usd": 0.137053,
+          "regret_vs_best_pct": 4.68,
+          "mean_compactions": 0.31
+        },
+        "cacheopt_oracle_T": {
+          "mean_usd": 0.130923,
+          "regret_vs_best_pct": 0.0,
+          "mean_compactions": 0.07
+        }
+      }
+    }
+  },
+  "exp5_200_scenarios": {
+    "frozen_alpha010_l1024": {
+      "sf_auto_nocomp": {
+        "mean_usd": 4.562495,
+        "mean_regret_pct": 103.95,
+        "mean_compactions": 0
+      },
+      "sf_auto_k5": {
+        "mean_usd": 1.594626,
+        "mean_regret_pct": 6.9,
+        "mean_compactions": 7.61
+      },
+      "sf_auto_k10": {
+        "mean_usd": 1.766035,
+        "mean_regret_pct": 10.54,
+        "mean_compactions": 3.58
+      },
+      "sf_token_thresh": {
+        "mean_usd": 1.601454,
+        "mean_regret_pct": 6.46,
+        "mean_compactions": 5.63
+      },
+      "cacheopt_uncoupled": {
+        "mean_usd": 1.832667,
+        "mean_regret_pct": 14.68,
+        "mean_compactions": 2.19
+      },
+      "cacheopt_coupled_k5": {
+        "mean_usd": 1.572891,
+        "mean_regret_pct": 1.34,
+        "mean_compactions": 5.05
+      },
+      "cacheopt_coupled_qsafe": {
+        "mean_usd": 1.695957,
+        "mean_regret_pct": 6.08,
+        "mean_compactions": 3.44
+      },
+      "cacheopt_oracle_coupled": {
+        "mean_usd": 1.557834,
+        "mean_regret_pct": 0.0,
+        "mean_compactions": 4.58
+      }
+    },
+    "updated_alpha005_l512": {
+      "sf_auto_nocomp": {
+        "mean_usd": 3.531829,
+        "mean_regret_pct": 87.6,
+        "mean_compactions": 0
+      },
+      "sf_auto_k5": {
+        "mean_usd": 1.453546,
+        "mean_regret_pct": 9.22,
+        "mean_compactions": 7.67
+      },
+      "sf_auto_k10": {
+        "mean_usd": 1.577213,
+        "mean_regret_pct": 11.31,
+        "mean_compactions": 3.54
+      },
+      "sf_token_thresh": {
+        "mean_usd": 1.481688,
+        "mean_regret_pct": 9.0,
+        "mean_compactions": 5.02
+      },
+      "cacheopt_uncoupled": {
+        "mean_usd": 1.831039,
+        "mean_regret_pct": 25.06,
+        "mean_compactions": 1.39
+      },
+      "cacheopt_coupled_k5": {
+        "mean_usd": 1.428352,
+        "mean_regret_pct": 1.36,
+        "mean_compactions": 4.78
+      },
+      "cacheopt_coupled_qsafe": {
+        "mean_usd": 1.518437,
+        "mean_regret_pct": 6.2,
+        "mean_compactions": 3.29
+      },
+      "cacheopt_oracle_coupled": {
+        "mean_usd": 1.409762,
+        "mean_regret_pct": 0.0,
+        "mean_compactions": 4.33
+      }
+    }
+  }
+}

@@ -27,9 +27,11 @@ import collections
 import csv
 import difflib
 import fnmatch
+import hashlib
 import heapq
 import inspect
 import json
+import os
 import random
 import re
 import subprocess
@@ -853,10 +855,21 @@ def extract_python_code(text: str) -> str:
     return text.strip()
 
 
-def grade_python_solution(code: str, task: CodingTask) -> Tuple[float, bool, str]:
-    """Execute all 5 unit tests in an isolated subprocess; return (pass_rate, pass_all, error_note)."""
+def task_test_suite_sha256(task: CodingTask) -> str:
+    """Stable SHA-256 fingerprint of a task's unit-test snippets."""
+    payload = "\n---\n".join(task.test_snippets).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def grade_python_solution(
+    code: str,
+    task: CodingTask,
+    hash_seed: int = 0,
+) -> Tuple[float, bool, str]:
+    """Execute all 5 unit tests in isolated subprocesses under fixed PYTHONHASHSEED."""
     passed = 0
     errors: List[str] = []
+    sub_env = {**os.environ, "PYTHONHASHSEED": str(hash_seed)}
     for idx, snippet in enumerate(task.test_snippets):
         harness = code + "\n\n" + snippet + "\n"
         try:
@@ -865,6 +878,7 @@ def grade_python_solution(code: str, task: CodingTask) -> Tuple[float, bool, str
                 capture_output=True,
                 text=True,
                 timeout=3,
+                env=sub_env,
             )
             if res.returncode == 0:
                 passed += 1
@@ -875,6 +889,63 @@ def grade_python_solution(code: str, task: CodingTask) -> Tuple[float, bool, str
             errors.append(f"t{idx}:{exc}")
     rate = passed / len(task.test_snippets)
     return rate, (passed == len(task.test_snippets)), "; ".join(errors[:2])
+
+
+def grade_python_solution_detailed(
+    code: str,
+    task: CodingTask,
+    hash_seeds: Sequence[int] = (0, 1, 2),
+) -> Dict[str, Any]:
+    """Deterministic multi-seed grading returning per-test verdicts and seed stability."""
+    primary_seed = int(hash_seeds[0])
+    per_test_primary: List[Dict[str, Any]] = []
+    ut_by_seed: Dict[str, float] = {}
+    pass_by_seed: Dict[str, bool] = {}
+
+    for seed in hash_seeds:
+        sub_env = {**os.environ, "PYTHONHASHSEED": str(seed)}
+        passed = 0
+        for idx, snippet in enumerate(task.test_snippets):
+            harness = code + "\n\n" + snippet + "\n"
+            ok = False
+            err_line = ""
+            try:
+                res = subprocess.run(
+                    [sys.executable, "-c", harness],
+                    capture_output=True,
+                    text=True,
+                    timeout=3,
+                    env=sub_env,
+                )
+                ok = (res.returncode == 0)
+                if not ok:
+                    err_line = (res.stderr.strip().splitlines() or ["nonzero exit"])[-1][:160]
+            except Exception as exc:
+                err_line = str(exc)[:160]
+            if ok:
+                passed += 1
+            if seed == primary_seed:
+                per_test_primary.append({"test_idx": idx, "passed": ok, "error": err_line})
+        ut_by_seed[str(seed)] = round(passed / len(task.test_snippets), 6)
+        pass_by_seed[str(seed)] = (passed == len(task.test_snippets))
+
+    seed_rates = list(ut_by_seed.values())
+    seed_stable = (len(set(seed_rates)) == 1) and (len(set(pass_by_seed.values())) == 1)
+    primary_errors = [
+        f"t{r['test_idx']}:{r['error']}" for r in per_test_primary if not r["passed"]
+    ]
+    return {
+        "python_version": sys.version.split()[0],
+        "primary_hash_seed": primary_seed,
+        "test_suite_sha256": task_test_suite_sha256(task),
+        "unit_test_pass_rate": ut_by_seed[str(primary_seed)],
+        "pass_at_1": pass_by_seed[str(primary_seed)],
+        "ut_by_seed": ut_by_seed,
+        "pass_by_seed": pass_by_seed,
+        "seed_stable": seed_stable,
+        "per_test_results": per_test_primary,
+        "err_note": "; ".join(primary_errors[:2]),
+    }
 
 
 def verify_all_tasks_self_check() -> None:
