@@ -78,5 +78,13 @@
   - 耦合版 `CacheOpt Unified Coupled` 将实时 KV 命中率提至 **39.3%**（并在冷启动 `ep0` 触发 `reorders=1`），实测 L4 TTFT 降至 **799.9 ms**，**12/12 项配对 95% Bootstrap CI 全部严格 < 0**：相对 `sf_k10` 降 TTFT **-9.80%** `[-12.60, -6.78]`、省 Sonnet BP **-9.86%**、省 DeepSeek **-8.64%**、省 GLM **-6.55%**；相对未耦合 `CacheOpt` 降 TTFT **-25.74%**、省 DeepSeek **-23.40%**；相对 `sizedesc_k10` 降 TTFT **-23.13%**。
   - **诚实质量权衡披露**：`Pass@1` 为 **33.3%**（4/12，与 `sizedesc_k10` 与 `uncoupled` 持平，较 `sf_k10` 41.7% 少 1 题）；但在高上游抖动下 18 轮执行 `2.4` 次 7B 活体摘要压缩使细分单测通过率从 `78.3%`（`sf_k10`）降至 `61.7%`，印证了质量敏感场景可通过提高 `min_period`（如 $k_{\min}\in[8,10]$）或更强摘要模型控制权衡，已如实写入正文 §6.9 与 §7。
 
+- **Finding 15（ICML 冷审闭环整改：C1/C3 修正 + Exp 5 v2 + Track C2 L4 BF16 80 局 / 1,360 逐请求审计日志，[real_coding_unified_v2_vllm.jsonl](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/data/real_coding_unified_v2_vllm.jsonl) + [real_coding_unified_v2_turns.jsonl](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/data/real_coding_unified_v2_turns.jsonl)）**：
+  - **C1/C3 修复验证**：9/9 单测全绿，确定性验证 `(Q=0.5, alpha=0.10, c_w=1.25, m=1) -> 0.675`（与 `bill_turn_explicit_or_auto` 精确一致）及增长对话移动断点向前查表。
+  - **Exp 5 v2（200 场景）**：同摘要算子下 Corollary 1 将 regret 降 **6.3×**（`+20.49% -> +3.28%`，胜 `TokThresh` `+8.37%` 与 `SF+k=10` `+13.35%`）；同生命周期淘汰算子下 **`CacheOpt+Lifecycle` 胜独立 `TokenPilot-B8` 达 `-8.40%`（88.0% 胜/平率）**。
+  - **Track C2（NVIDIA L4 BF16，16 独立任务 × 5 交错条件，隐藏可变步长 `T in {12,16,18,22}`，中性随机 Hex Tag，含摘要/验证器端到端总墙钟）**：
+    - `CacheOpt Q-Safe` 全面击败 `SF+TokThresh`：Pass@1 `5/16 vs 4/16`，Sonnet 折算 `-12.49%`，每成功任务成本 `-29.8%`（`$0.400 vs $0.570`），每成功任务总墙钟 `-17.7%`（`169.9s vs 206.5s`）。
+    - `CacheOpt Q-Safe` vs `SF+k=10`：稳态（$\text{ep}\ge 1$）主请求 TTFT `-2.40%` `[-4.51%, -0.35%]`、Sonnet 折算 `-7.50%` `[-10.21%, -4.85%]`，但单次 7B 摘要解码耗 `~12s` 使端到端总墙钟持平（`53.1s vs 52.9s`），10/16 题单测持平、1 胜、5 微跌（含 `template_mustache_render` 漏写 `import re`），Pass@1 为 `5/16` vs `6/16`。
+    - **关键负面发现（7B 生命周期验证器召回塌陷）**：`CacheOpt+Lifecycle` 相对 `TokenPilot-B8` 在 5 项效率指标全部严格 `< 0`（总墙钟 `-10.44%` `37.7s vs 42.8s`，比 `SF+k=10` 快 `-27.75%`；Sonnet `-20.62%`），但 7B 零样本验证器频繁输出 `NONE` 丢弃线索，使 `TokenPilot-B8` 跌至 `4/16 (51.2% UT)`、更高频淘汰的 `CacheOpt+Lifecycle` 跌至 `0/16 (43.8% UT)`，揭示端到端收益高度依赖高召回/低延迟压缩算子。
+
 ## 六、可选后续增强（非 Gate 3 阻塞项）
 - 若有个人商业 API 预算（¥10–¥20），可补跑真实 DeepSeek/DashScope 官方云端 `usage` 回包核验；本文已于 §7 坦诚标明商业价目表映射边界。

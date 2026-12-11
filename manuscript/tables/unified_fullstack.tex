@@ -1,22 +1,29 @@
 \begin{table}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.1pt}
+\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{lcccccc}
 \toprule
-End-to-End Full-Stack Policy & S3 Mean & S3 p95 & S3 Max & S1 Cold & Pure-Static & Coupled $\Delta$ \\
+End-to-End Policy (200 Unselected Scenarios) & S3 Mean & S3 p95 & S3 Max & S1 Cold & Pure-Static & Comp. \\
 \midrule
-Static-First + Auto + NoComp & +102.31\% & +332.92\% & +687.82\% & +101.42\% & +28.18\% & -35.8\% \\
-Static-First + Tool-End BP + $k=10$ & +73.06\% & +287.73\% & +381.50\% & +74.66\% & +136.31\% & -28.2\% \\
-Static-First + Auto + $k=20$ & +30.61\% & +96.85\% & +143.09\% & +30.85\% & +4.70\% & -18.1\% \\
-CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & +18.63\% & +81.36\% & +112.69\% & +20.11\% & +1.35\% & -11.1\% \\
-Size-Desc + Auto + $k=10$ & +15.48\% & +37.60\% & +58.60\% & +14.80\% & +5.38\% & -10.6\% \\
-Static-First + Auto + $k=10$ & +11.62\% & +30.18\% & +48.58\% & +11.38\% & +5.38\% & -7.8\% \\
-Static-First + Auto + $k=5$ & +7.23\% & +25.60\% & +65.13\% & +6.87\% & +17.77\% & -4.0\% \\
-\textbf{CacheOpt Unified Coupled (Cor.~1)} & \textbf{+2.17\%} & \textbf{+8.98\%} & \textbf{+31.69\%} & \textbf{+3.47\%} & \textbf{+1.35\%} & --- \\
-\textit{CacheOpt Oracle Coupled (Bound)} & +0.77\% & +4.73\% & +14.18\% & +1.01\% & +0.10\% & +1.4\% \\
+\multicolumn{7}{l}{\textit{Panel A: Same LLM-Summarization Operator (regret vs.\ per-scenario best summarizer stack)}} \\
+Static-First + Auto + NoComp & +106.97\% & +368.32\% & +815.04\% & +105.13\% & +28.22\% & 0.00 \\
+Static-First + Tool-End BP + $k=10$ & +75.06\% & +287.73\% & +381.22\% & +76.28\% & +136.28\% & 3.45 \\
+Static-First + Auto + $k=20$ & +33.03\% & +103.52\% & +182.35\% & +32.83\% & +4.74\% & 1.45 \\
+CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & +20.49\% & +81.36\% & +147.03\% & +21.58\% & +1.39\% & 2.31 \\
+Size-Desc + Auto + $k=10$ & +17.25\% & +42.03\% & +73.58\% & +16.25\% & +5.44\% & 3.45 \\
+Static-First + Auto + $k=10$ & +13.35\% & +38.16\% & +72.57\% & +12.79\% & +5.44\% & 3.45 \\
+CacheOpt Coupled ($k_{\min}=9$, Q-Safe) & +9.67\% & +37.36\% & +67.73\% & +10.70\% & +1.42\% & 3.36 \\
+Static-First + Auto + $k=5$ & +8.67\% & +25.60\% & +65.13\% & +8.04\% & +17.88\% & 7.42 \\
+Static-First + Auto + TokThresh (12K) & +8.37\% & +30.28\% & +46.52\% & +7.91\% & +9.13\% & 5.82 \\
+\textbf{CacheOpt Coupled ($k_{\min}=5$, Cor.~1)} & \textbf{+3.28\%} & \textbf{+13.88\%} & \textbf{+31.69\%} & \textbf{+4.30\%} & \textbf{+1.39\%} & 5.25 \\
+\textit{CacheOpt Oracle Coupled (Bound)} & +2.07\% & +10.33\% & +18.91\% & +2.03\% & +0.13\% & 4.88 \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: Same TokenPilot-Style Lifecycle-Eviction Operator (relative to Panel A best)}} \\
+TokenPilot-Style Batch-8 Evict & +2.94\% & +22.30\% & +52.78\% & +2.69\% & -6.99\% & 4.44 \\
+\textbf{CacheOpt + Lifecycle Evict} & \textbf{-6.32\%} & \textbf{+4.17\%} & \textbf{+16.53\%} & \textbf{-5.09\%} & \textbf{-8.19\%} & 6.92 \\
 \bottomrule
 \end{tabular}
-\caption{Experiment~5: Unified 3-module end-to-end generality benchmark across 200 unselected random scenarios (6 providers $\times$ 4 balanced regimes including 25\% pure-static prefixes, $T\in[5,80]$, $\bar{u}\in[200,6000]$; generated directly from \texttt{data/unified\_fullstack\_results.jsonl}). All columns report mean/p95/max regret relative to the per-scenario best stack; ``Coupled $\Delta$'' shows mean cost change of \method{} Unified Coupled vs.\ each row. Naive uncoupled composition degrades to $+18.63\%$ regret (losing to Static-First+$k=10$); Corollary~1 ($\alpha_{\mathrm{eff}}$) cuts mean regret $8.6\times$ to $+2.17\%$ and ranks \#1 across all 4 regimes and all 6 providers with zero per-scenario tuning.}
+\caption{Experiment~5 (v2): Unified 3-module end-to-end generality benchmark across 200 unselected random scenarios (6 Dec-2026 price cards $\times$ 4 regimes including 25\% pure-static prefixes, $T\in[5,80]$, exact write-surcharge Corollary~1 $\alpha_{\mathrm{eff}}(Q,m)$, advancing-breakpoint lookup; generated from \texttt{data/unified\_fullstack\_results.jsonl}). Panel~A compares stacks sharing the same LLM summarizer: Corollary~1 cuts mean regret $6.3\times$ vs.\ uncoupled ($+20.49\% \to +3.28\%$), beating \texttt{TokThresh} ($+8.37\%$) and \texttt{SF+k=10} ($+13.35\%$); raising $k_{\min}=9$ trades higher regret for lower compaction frequency (3.36 vs.\ 5.25). Panel~B shows composability with TokenPilot-style lifecycle eviction: \method{}+Lifecycle beats standalone TokenPilot-B8 by $-8.40\%$ mean (88.0\% win/tie).}
 \label{tab:exp5_unified_fullstack}
 \end{table}

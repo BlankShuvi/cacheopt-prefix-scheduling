@@ -1,19 +1,19 @@
 \begin{table}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{lcccccc}
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{lccccccc}
 \toprule
-Provider ($\alpha^{-1}$) & NoComp (\$) & $k=5$ & $k=10$ & $k=20$ & \textbf{CacheOpt Agnostic} & Oracle-$T$ \\
+Provider ($\alpha^{-1}$) & NoComp (\$) & $k=5$ & $k=10$ & $k=20$ & Tok10K & \textbf{CacheOpt Agn.} & Oracle-$T$ \\
 \midrule
-DeepSeek V4.1 ($50\times$) & 0.0069 & +71.83\% & +30.94\% & +11.26\% & \textbf{+1.63\%} & -0.33\% \\
-Claude Sonnet 5.5 ($10\times$) & 0.1699 & +32.12\% & +7.21\% & +0.00\% & \textbf{+0.63\%} & -4.42\% \\
-Claude Haiku 4.5 ($10\times$) & 0.0849 & +32.12\% & +7.21\% & +0.00\% & \textbf{+0.63\%} & -4.42\% \\
-OpenAI gpt-6-luna ($10\times$) & 0.0081 & +31.94\% & +6.92\% & +0.00\% & \textbf{+0.94\%} & -4.42\% \\
-Qwen3.8-Flash ($9.4\times$) & 0.0110 & +20.01\% & +1.75\% & +0.00\% & \textbf{+0.50\%} & -5.48\% \\
-GLM-5.3-Flash ($5\times$) & 0.0163 & +11.10\% & +0.00\% & +5.56\% & \textbf{+0.11\%} & -4.59\% \\
+DeepSeek V4.1 ($50\times$) & 0.0069 & +71.83\% & +30.94\% & +11.26\% & +20.83\% & \textbf{+1.63\%} & -0.33\% \\
+Claude Sonnet 5.5 ($10\times$) & 0.1699 & +32.12\% & +7.21\% & +0.00\% & +2.02\% & \textbf{+0.63\%} & -4.42\% \\
+Claude Haiku 4.5 ($10\times$) & 0.0849 & +32.12\% & +7.21\% & +0.00\% & +2.02\% & \textbf{+0.63\%} & -4.42\% \\
+OpenAI gpt-6-luna ($10\times$) & 0.0081 & +31.94\% & +6.92\% & +0.00\% & +1.77\% & \textbf{+0.94\%} & -4.42\% \\
+Qwen3.8-Flash ($9.4\times$) & 0.0110 & +21.64\% & +3.13\% & +1.36\% & +0.00\% & \textbf{+1.87\%} & -4.19\% \\
+GLM-5.3-Flash ($5\times$) & 0.0163 & +11.70\% & +0.54\% & +6.13\% & +0.00\% & \textbf{+0.66\%} & -4.08\% \\
 \bottomrule
 \end{tabular}
-\caption{Real production SWE-agent compaction evaluation across 100 trajectories from \texttt{SWE-bench/SWE-smith-trajectories}~\citep{yang2025swesmith} (median 21 turns, max 119 turns, bursty tool outputs). Columns 3--7 report percent regret relative to each provider's best fixed policy. Horizon-agnostic \method{} (zero knowledge of episode horizon $T$) caps worst-case regret at $+1.63\%$ across all six providers while fixed $k=5$ reaches $+71.83\%$ on DeepSeek.}
+\caption{Token-trace cost replay across 100 SWE-smith trajectories~\citep{yang2025swesmith} (median 21 turns, max 119 turns; generated from \texttt{data/swe\_trace\_results.jsonl}). Columns 3--8 report percent regret relative to each provider's best fixed/threshold baseline. Horizon-agnostic \method{} (no knowledge of $T$) caps worst-case regret at $+1.87\%$ across all six price cards, whereas fixed $k=5$ reaches $+71.83\%$ and token-threshold (\texttt{Tok10K}) reaches $+20.83\%$ on DeepSeek. Note: trace replay models cost under fixed compression ratio without re-executing repository patches.}
 \label{tab:swe_real_compaction}
 \end{table}

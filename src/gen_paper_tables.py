@@ -201,10 +201,10 @@ def write_swe_and_boundary_tables() -> None:
             r"\begin{table}[t]",
             r"\centering",
             r"\scriptsize",
-            r"\setlength{\tabcolsep}{3.0pt}",
-            r"\begin{tabular}{lcccccc}",
+            r"\setlength{\tabcolsep}{2.4pt}",
+            r"\begin{tabular}{lccccccc}",
             r"\toprule",
-            r"Provider ($\alpha^{-1}$) & NoComp (\$) & $k=5$ & $k=10$ & $k=20$ & \textbf{CacheOpt Agnostic} & Oracle-$T$ \\",
+            r"Provider ($\alpha^{-1}$) & NoComp (\$) & $k=5$ & $k=10$ & $k=20$ & Tok10K & \textbf{CacheOpt Agn.} & Oracle-$T$ \\",
             r"\midrule",
         ]
         for pk, plab in provs:
@@ -212,15 +212,19 @@ def write_swe_and_boundary_tables() -> None:
             k5 = idx_c[(pk, "anchored_k5")]["regret_vs_best_fixed_pct"]
             k10 = idx_c[(pk, "anchored_k10")]["regret_vs_best_fixed_pct"]
             k20 = idx_c[(pk, "anchored_k20")]["regret_vs_best_fixed_pct"]
+            t10 = idx_c[(pk, "token_thresh_10k")]["regret_vs_best_fixed_pct"]
             ag = idx_c[(pk, "cacheopt_agnostic")]["regret_vs_best_fixed_pct"]
             ot = idx_c[(pk, "cacheopt_oracle_T")]["regret_vs_best_fixed_pct"]
             lines.append(
-                f"{plab} & {nc:.4f} & {k5:+.2f}\\% & {k10:+.2f}\\% & {k20:+.2f}\\% & \\textbf{{{ag:+.2f}\\%}} & {ot:+.2f}\\% \\\\"
+                f"{plab} & {nc:.4f} & {k5:+.2f}\\% & {k10:+.2f}\\% & {k20:+.2f}\\% & {t10:+.2f}\\% & \\textbf{{{ag:+.2f}\\%}} & {ot:+.2f}\\% \\\\"
             )
+        max_ag = max(idx_c[(pk, "cacheopt_agnostic")]["regret_vs_best_fixed_pct"] for pk, _ in provs)
+        ds_k5 = idx_c[("deepseek_v41_flash", "anchored_k5")]["regret_vs_best_fixed_pct"]
+        ds_t10 = idx_c[("deepseek_v41_flash", "token_thresh_10k")]["regret_vs_best_fixed_pct"]
         lines.extend([
             r"\bottomrule",
             r"\end{tabular}",
-            r"\caption{Real production SWE-agent compaction evaluation across 100 trajectories from \texttt{SWE-bench/SWE-smith-trajectories}~\citep{yang2025swesmith} (median 21 turns, max 119 turns, bursty tool outputs). Columns 3--7 report percent regret relative to each provider's best fixed policy. Horizon-agnostic \method{} (zero knowledge of episode horizon $T$) caps worst-case regret at $+1.63\%$ across all six providers while fixed $k=5$ reaches $+71.83\%$ on DeepSeek.}",
+            f"\\caption{{Token-trace cost replay across 100 SWE-smith trajectories~\\citep{{yang2025swesmith}} (median 21 turns, max 119 turns; generated from \\texttt{{data/swe\\_trace\\_results.jsonl}}). Columns 3--8 report percent regret relative to each provider's best fixed/threshold baseline. Horizon-agnostic \\method{{}} (no knowledge of $T$) caps worst-case regret at $+{max_ag:.2f}\\%$ across all six price cards, whereas fixed $k=5$ reaches $+{ds_k5:.2f}\\%$ and token-threshold (\\texttt{{Tok10K}}) reaches $+{ds_t10:.2f}\\%$ on DeepSeek. Note: trace replay models cost under fixed compression ratio without re-executing repository patches.}}",
             r"\label{tab:swe_real_compaction}",
             r"\end{table}",
         ])
@@ -374,20 +378,24 @@ def write_real_coding_table() -> None:
 
 
 def write_unified_tables() -> None:
-    """Emit Exp 5 (200 unselected random full-stack scenarios) and Track C (live GPU unified 3-module)."""
+    """Emit Exp 5 v2 (C1+C3 fixed + TokenPilot/TokThresh), Track C1 (12t), Track C2 (16t wall-clock), and macros."""
     exp5_path = ROOT / "data" / "unified_fullstack_results.jsonl"
+    macros: Dict[str, str] = {}
+
     if exp5_path.exists():
         rows = [json.loads(l) for l in exp5_path.read_text(encoding="utf-8").splitlines() if l.strip()]
         n = len(rows)
-        all_stacks = [
+        same_sum_stacks = [
             "sf_auto_nocomp",
             "sf_auto_k5",
             "sf_auto_k10",
             "sf_auto_k20",
+            "sf_token_thresh",
             "sizedesc_auto_k10",
             "sf_toolbp_k10",
             "cacheopt_uncoupled",
-            "cacheopt_unified_coupled",
+            "cacheopt_coupled_k5",
+            "cacheopt_coupled_qsafe",
             "cacheopt_oracle_coupled",
         ]
         labels = {
@@ -397,72 +405,118 @@ def write_unified_tables() -> None:
             "cacheopt_uncoupled": r"CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$)",
             "sizedesc_auto_k10": "Size-Desc + Auto + $k=10$",
             "sf_auto_k10": "Static-First + Auto + $k=10$",
+            "cacheopt_coupled_qsafe": r"CacheOpt Coupled ($k_{\min}=9$, Q-Safe)",
             "sf_auto_k5": "Static-First + Auto + $k=5$",
-            "cacheopt_unified_coupled": r"\textbf{CacheOpt Unified Coupled (Cor.~1)}",
+            "sf_token_thresh": "Static-First + Auto + TokThresh (12K)",
+            "cacheopt_coupled_k5": r"\textbf{CacheOpt Coupled ($k_{\min}=5$, Cor.~1)}",
             "cacheopt_oracle_coupled": r"\textit{CacheOpt Oracle Coupled (Bound)}",
+            "tokenpilot_b8": "TokenPilot-Style Batch-8 Evict",
+            "cacheopt_plus_lifecycle": r"\textbf{CacheOpt + Lifecycle Evict}",
         }
-        order = [
+        cu5 = [r["cacheopt_coupled_k5_s3"] for r in rows]
+        lines = [
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\scriptsize",
+            r"\setlength{\tabcolsep}{2.6pt}",
+            r"\begin{tabular}{lcccccc}",
+            r"\toprule",
+            r"End-to-End Policy (200 Unselected Scenarios) & S3 Mean & S3 p95 & S3 Max & S1 Cold & Pure-Static & Comp. \\",
+            r"\midrule",
+            r"\multicolumn{7}{l}{\textit{Panel A: Same LLM-Summarization Operator (regret vs.\ per-scenario best summarizer stack)}} \\",
+        ]
+        order_a = [
             "sf_auto_nocomp",
             "sf_toolbp_k10",
             "sf_auto_k20",
             "cacheopt_uncoupled",
             "sizedesc_auto_k10",
             "sf_auto_k10",
+            "cacheopt_coupled_qsafe",
             "sf_auto_k5",
-            "cacheopt_unified_coupled",
+            "sf_token_thresh",
+            "cacheopt_coupled_k5",
             "cacheopt_oracle_coupled",
         ]
-        cu = [r["cacheopt_unified_coupled_s3"] for r in rows]
-        lines = [
-            r"\begin{table}[t]",
-            r"\centering",
-            r"\scriptsize",
-            r"\setlength{\tabcolsep}{3.1pt}",
-            r"\begin{tabular}{lcccccc}",
-            r"\toprule",
-            r"End-to-End Full-Stack Policy & S3 Mean & S3 p95 & S3 Max & S1 Cold & Pure-Static & Coupled $\Delta$ \\",
-            r"\midrule",
-        ]
-        for st in order:
-            regs = []
-            s1_regs = []
-            ps_regs = []
-            vs_u = []
-            for i, r in enumerate(rows):
-                best_s3 = min(r[f"{x}_s3"] for x in all_stacks)
-                best_s1 = min(r[f"{x}_s1"] for x in all_stacks)
+        stats_e5: Dict[str, Dict[str, float]] = {}
+        for st in order_a + ["tokenpilot_b8", "cacheopt_plus_lifecycle"]:
+            regs, s1_regs, ps_regs, comps = [], [], [], []
+            for r in rows:
+                best_s3 = min(r[f"{x}_s3"] for x in same_sum_stacks)
+                best_s1 = min(r[f"{x}_s1"] for x in same_sum_stacks)
                 reg = 100.0 * (r[f"{st}_s3"] - best_s3) / max(1e-12, best_s3)
                 s1r = 100.0 * (r[f"{st}_s1"] - best_s1) / max(1e-12, best_s1)
                 regs.append(reg)
                 s1_regs.append(s1r)
                 if r["regime"] == "pure_static_prefix":
                     ps_regs.append(reg)
-                vs_u.append(100.0 * (cu[i] - r[f"{st}_s3"]) / max(1e-12, r[f"{st}_s3"]))
-            m_reg = statistics.mean(regs)
-            p95 = sorted(regs)[int(round(0.95 * (n - 1)))]
-            mx = max(regs)
-            s1m = statistics.mean(s1_regs)
-            psm = statistics.mean(ps_regs)
-            delta_s = "---" if st == "cacheopt_unified_coupled" else f"{statistics.mean(vs_u):+.1f}\\%"
-            if st == "cacheopt_unified_coupled":
+                comps.append(r[f"{st}_comps"])
+            stats_e5[st] = {
+                "mean": statistics.mean(regs),
+                "p95": sorted(regs)[int(round(0.95 * (n - 1)))],
+                "max": max(regs),
+                "s1": statistics.mean(s1_regs),
+                "ps": statistics.mean(ps_regs),
+                "comp": statistics.mean(comps),
+            }
+        for st in order_a:
+            s = stats_e5[st]
+            if st == "cacheopt_coupled_k5":
                 lines.append(
-                    f"{labels[st]} & \\textbf{{{m_reg:+.2f}\\%}} & \\textbf{{{p95:+.2f}\\%}} & \\textbf{{{mx:+.2f}\\%}} & "
-                    f"\\textbf{{{s1m:+.2f}\\%}} & \\textbf{{{psm:+.2f}\\%}} & {delta_s} \\\\"
+                    f"{labels[st]} & \\textbf{{{s['mean']:+.2f}\\%}} & \\textbf{{{s['p95']:+.2f}\\%}} & \\textbf{{{s['max']:+.2f}\\%}} & "
+                    f"\\textbf{{{s['s1']:+.2f}\\%}} & \\textbf{{{s['ps']:+.2f}\\%}} & {s['comp']:.2f} \\\\"
                 )
             else:
                 lines.append(
-                    f"{labels[st]} & {m_reg:+.2f}\\% & {p95:+.2f}\\% & {mx:+.2f}\\% & "
-                    f"{s1m:+.2f}\\% & {psm:+.2f}\\% & {delta_s} \\\\"
+                    f"{labels[st]} & {s['mean']:+.2f}\\% & {s['p95']:+.2f}\\% & {s['max']:+.2f}\\% & "
+                    f"{s['s1']:+.2f}\\% & {s['ps']:+.2f}\\% & {s['comp']:.2f} \\\\"
                 )
+        lines.append(r"\midrule")
+        lines.append(r"\multicolumn{7}{l}{\textit{Panel B: Same TokenPilot-Style Lifecycle-Eviction Operator (relative to Panel A best)}} \\")
+        for st in ("tokenpilot_b8", "cacheopt_plus_lifecycle"):
+            s = stats_e5[st]
+            if st == "cacheopt_plus_lifecycle":
+                lines.append(
+                    f"{labels[st]} & \\textbf{{{s['mean']:+.2f}\\%}} & \\textbf{{{s['p95']:+.2f}\\%}} & \\textbf{{{s['max']:+.2f}\\%}} & "
+                    f"\\textbf{{{s['s1']:+.2f}\\%}} & \\textbf{{{s['ps']:+.2f}\\%}} & {s['comp']:.2f} \\\\"
+                )
+            else:
+                lines.append(
+                    f"{labels[st]} & {s['mean']:+.2f}\\% & {s['p95']:+.2f}\\% & {s['max']:+.2f}\\% & "
+                    f"{s['s1']:+.2f}\\% & {s['ps']:+.2f}\\% & {s['comp']:.2f} \\\\"
+                )
+
+        cl_vs_tp = [100.0 * (r["cacheopt_plus_lifecycle_s3"] - r["tokenpilot_b8_s3"]) / max(1e-12, r["tokenpilot_b8_s3"]) for r in rows]
+        cl_win = 100.0 * sum(1 for r in rows if r["cacheopt_plus_lifecycle_s3"] <= r["tokenpilot_b8_s3"] * 1.005) / n
+        k5_vs_k10 = statistics.mean(100.0 * (r["cacheopt_coupled_k5_s3"] - r["sf_auto_k10_s3"]) / r["sf_auto_k10_s3"] for r in rows)
+        k5_vs_tt = statistics.mean(100.0 * (r["cacheopt_coupled_k5_s3"] - r["sf_token_thresh_s3"]) / r["sf_token_thresh_s3"] for r in rows)
+        qsafe_vs_k10 = statistics.mean(100.0 * (r["cacheopt_coupled_qsafe_s3"] - r["sf_auto_k10_s3"]) / r["sf_auto_k10_s3"] for r in rows)
+        ratio_unc = stats_e5["cacheopt_uncoupled"]["mean"] / max(1e-9, stats_e5["cacheopt_coupled_k5"]["mean"])
+
+        macros["ExpFiveUncoupledReg"] = f"+{stats_e5['cacheopt_uncoupled']['mean']:.2f}\\%"
+        macros["ExpFiveCoupledReg"] = f"+{stats_e5['cacheopt_coupled_k5']['mean']:.2f}\\%"
+        macros["ExpFiveCoupledPnf"] = f"+{stats_e5['cacheopt_coupled_k5']['p95']:.2f}\\%"
+        macros["ExpFiveCoupledMax"] = f"+{stats_e5['cacheopt_coupled_k5']['max']:.2f}\\%"
+        macros["ExpFiveCoupledRatio"] = f"{ratio_unc:.1f}\\times"
+        macros["ExpFiveQsafeReg"] = f"+{stats_e5['cacheopt_coupled_qsafe']['mean']:.2f}\\%"
+        macros["ExpFiveSfKtenReg"] = f"+{stats_e5['sf_auto_k10']['mean']:.2f}\\%"
+        macros["ExpFiveTokThreshReg"] = f"+{stats_e5['sf_token_thresh']['mean']:.2f}\\%"
+        macros["ExpFiveCoupledVsKten"] = f"{k5_vs_k10:+.1f}\\%"
+        macros["ExpFiveCoupledVsTokThresh"] = f"{k5_vs_tt:+.1f}\\%"
+        macros["ExpFiveQsafeVsKten"] = f"{qsafe_vs_k10:+.1f}\\%"
+        macros["ExpFiveLifecycleVsTp"] = f"{statistics.mean(cl_vs_tp):+.2f}\\%"
+        macros["ExpFiveLifecycleWin"] = f"{cl_win:.1f}\\%"
+
         lines.extend([
             r"\bottomrule",
             r"\end{tabular}",
-            r"\caption{Experiment~5: Unified 3-module end-to-end generality benchmark across 200 unselected random scenarios (6 providers $\times$ 4 balanced regimes including 25\% pure-static prefixes, $T\in[5,80]$, $\bar{u}\in[200,6000]$; generated directly from \texttt{data/unified\_fullstack\_results.jsonl}). All columns report mean/p95/max regret relative to the per-scenario best stack; ``Coupled $\Delta$'' shows mean cost change of \method{} Unified Coupled vs.\ each row. Naive uncoupled composition degrades to $+18.63\%$ regret (losing to Static-First+$k=10$); Corollary~1 ($\alpha_{\mathrm{eff}}$) cuts mean regret $8.6\times$ to $+2.17\%$ and ranks \#1 across all 4 regimes and all 6 providers with zero per-scenario tuning.}",
+            f"\\caption{{Experiment~5 (v2): Unified 3-module end-to-end generality benchmark across 200 unselected random scenarios (6 Dec-2026 price cards $\\times$ 4 regimes including 25\\% pure-static prefixes, $T\\in[5,80]$, exact write-surcharge Corollary~1 $\\alpha_{{\\mathrm{{eff}}}}(Q,m)$, advancing-breakpoint lookup; generated from \\texttt{{data/unified\\_fullstack\\_results.jsonl}}). Panel~A compares stacks sharing the same LLM summarizer: Corollary~1 cuts mean regret ${ratio_unc:.1f}\\times$ vs.\\ uncoupled ($+{stats_e5['cacheopt_uncoupled']['mean']:.2f}\\% \\to +{stats_e5['cacheopt_coupled_k5']['mean']:.2f}\\%$), beating \\texttt{{TokThresh}} ($+{stats_e5['sf_token_thresh']['mean']:.2f}\\%$) and \\texttt{{SF+k=10}} ($+{stats_e5['sf_auto_k10']['mean']:.2f}\\%$); raising $k_{{\\min}}=9$ trades higher regret for lower compaction frequency ({stats_e5['cacheopt_coupled_qsafe']['comp']:.2f} vs.\\ {stats_e5['cacheopt_coupled_k5']['comp']:.2f}). Panel~B shows composability with TokenPilot-style lifecycle eviction: \\method{{}}+Lifecycle beats standalone TokenPilot-B8 by ${statistics.mean(cl_vs_tp):+.2f}\\%$ mean ({cl_win:.1f}\\% win/tie).}}",
             r"\label{tab:exp5_unified_fullstack}",
             r"\end{table}",
         ])
         (TAB_DIR / "unified_fullstack.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
+    # Track C1 (12 tasks, fixed T=18, exposing aggressive k_min=5 quality-cost trade-off — retained per C2!)
     tc_path = ROOT / "data" / "real_coding_unified_vllm.jsonl"
     if tc_path.exists():
         rows = [json.loads(l) for l in tc_path.read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -471,51 +525,117 @@ def write_unified_tables() -> None:
             "sf_k10": "Static-First + Auto + $k=10$",
             "sizedesc_k10": "Size-Desc + Auto + $k=10$",
             "cacheopt_uncoupled": r"CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$)",
-            "cacheopt_unified_coupled": r"\textbf{CacheOpt Unified Coupled}",
+            "cacheopt_unified_coupled": r"\textbf{CacheOpt Coupled ($k_{\min}=5$)}",
         }
-        model_short = rows[0]["model"].split("/")[-1] if rows else "Qwen2.5-Coder-7B-Instruct"
-        n_tasks = len([r for r in rows if r["condition"] == "cacheopt_unified_coupled"])
-        n_turns = rows[0]["turns"] if rows else 18
         lines = [
             r"\begin{table}[t]",
             r"\centering",
             r"\scriptsize",
-            r"\setlength{\tabcolsep}{2.2pt}",
+            r"\setlength{\tabcolsep}{2.0pt}",
             r"\begin{tabular}{lcccccccc}",
             r"\toprule",
-            r"Full-Stack Policy & Comp. & Hit (\%) & TTFT (ms) & Sonnet (\$) & DS 50$\times$ (\$) & GLM 5$\times$ (\$) & UT (\%) & Pass@1 (\%) \\",
+            r"Full-Stack Policy (Track~C1, $n=12$) & Comp. & Hit (\%) & Main TTFT (ms) & Sonnet (\$) & \$/Solved & DS (\$) & UT (\%) & Pass@1 \\",
             r"\midrule",
         ]
         for st in stacks:
             rs = [r for r in rows if r["condition"] == st]
-            if not rs:
-                continue
             comp = statistics.mean(r["compactions"] for r in rs)
             hit = statistics.mean(r["cache_hit_rate_pct"] for r in rs)
             ttft = statistics.mean(r["avg_ttft_ms"] for r in rs)
             sbp = statistics.mean(r["cost_sonnet_bp_usd"] for r in rs)
             ds = statistics.mean(r["cost_deepseek_usd"] for r in rs)
-            glm = statistics.mean(r["cost_glm_usd"] for r in rs)
             ut = statistics.mean(r["unit_test_pass_rate"] for r in rs) * 100.0
-            p1 = statistics.mean(r["pass_at_1"] for r in rs) * 100.0
-            if st == "cacheopt_unified_coupled":
-                lines.append(
-                    f"{s_labs[st]} & {comp:.1f} & \\textbf{{{hit:.1f}}} & \\textbf{{{ttft:.1f}}} & "
-                    f"\\textbf{{{sbp:.4f}}} & \\textbf{{{ds:.5f}}} & \\textbf{{{glm:.5f}}} & {ut:.1f} & {p1:.1f} \\\\"
-                )
-            else:
-                lines.append(
-                    f"{s_labs[st]} & {comp:.1f} & {hit:.1f} & {ttft:.1f} & "
-                    f"{sbp:.4f} & {ds:.5f} & {glm:.5f} & {ut:.1f} & {p1:.1f} \\\\"
-                )
+            sol = sum(r["pass_at_1"] for r in rs)
+            cps = sum(r["cost_sonnet_bp_usd"] for r in rs) / max(1, sol)
+            lines.append(
+                f"{s_labs[st]} & {comp:.1f} & {hit:.1f} & {ttft:.1f} & {sbp:.4f} & {cps:.3f} & {ds:.5f} & {ut:.1f} & {sol}/12 ({100*sol/12:.1f}\\%) \\\\"
+            )
         lines.extend([
             r"\bottomrule",
             r"\end{tabular}",
-            f"\\caption{{Track~C: Live GPU 3-module unified real-codebase evaluation (\\texttt{{{esc(model_short)}}}, {n_tasks} executable Python tasks $\\times$ 4 stacks $\\times$ {n_turns} turns = {len(rows)*n_turns} streaming turns + live LLM summarizer calls; generated directly from \\texttt{{data/real\\_coding\\_unified\\_vllm.jsonl}}). All three modules run simultaneously with zero prior $p_i$ and zero knowledge of $T$.}}",
+            r"\caption{Track~C1 (Aggressive $k_{\min}=5$ Operating Point): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 tasks $\times$ 18 turns = 864 streaming turns; \texttt{data/real\_coding\_unified\_vllm.jsonl}). Modeled commercial costs map vLLM measured token counts onto frozen Dec-2026 price cards. Aggressive coupled compaction ($2.4$ calls/ep) cuts Main-Turn TTFT ($-9.80\%$) and per-episode modeled Sonnet cost ($-9.86\%$), but repeated 7B re-summarization drops unit-test pass rate ($78.3\%\to 61.7\%$) and increases modeled Sonnet cost per solved task ($+12.2\%$, \$0.340$\to$\$0.381), motivating the quality-constrained and wall-clock-timed Track~C2 study below.}",
             r"\label{tab:real_coding_unified}",
             r"\end{table}",
         ])
         (TAB_DIR / "real_coding_unified.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # Track C2 (16 interleaved tasks, hidden variable T in {12,16,18,22}, full end-to-end wall-clock + audit logs!)
+    tc2_path = ROOT / "data" / "real_coding_unified_v2_vllm.jsonl"
+    if tc2_path.exists():
+        rows = [json.loads(l) for l in tc2_path.read_text(encoding="utf-8").splitlines() if l.strip()]
+        order2 = ["sf_k10", "sf_token_thresh", "cacheopt_coupled_qsafe", "tokenpilot_b8", "cacheopt_plus_lifecycle"]
+        labs2 = {
+            "sf_k10": "SF + Auto + $k=10$ (Sum.)",
+            "sf_token_thresh": "SF + Auto + TokThresh (Sum.)",
+            "cacheopt_coupled_qsafe": r"\textbf{CacheOpt Q-Safe ($k_{\min}=10$)}",
+            "tokenpilot_b8": "TokenPilot-B8 (7B Val.)",
+            "cacheopt_plus_lifecycle": r"CacheOpt + Lifecycle (7B Val.)",
+        }
+        lines = [
+            r"\begin{table}[t]",
+            r"\centering",
+            r"\scriptsize",
+            r"\setlength{\tabcolsep}{1.7pt}",
+            r"\begin{tabular}{lccccccccc}",
+            r"\toprule",
+            r"Full-Stack Policy (Track~C2, $n=16$) & Comp.(Late) & Hit(\%) & TTFT(ms) & Wall(s) & Cmp(s) & Son.(\$) & \$/Sol & UT(\%) & Pass@1 \\",
+            r"\midrule",
+        ]
+        c2_sum: Dict[str, dict] = {}
+        for st in order2:
+            rs = [r for r in rows if r["condition"] == st]
+            comp = statistics.mean(r["compactions"] for r in rs)
+            late = sum(r["wasted_late_comp"] for r in rs)
+            hit = statistics.mean(r["cache_hit_rate_pct"] for r in rs)
+            ttft = statistics.mean(r["main_avg_ttft_ms"] for r in rs)
+            wall = statistics.mean(r["episode_wall_ms"] for r in rs) / 1000.0
+            cmp_w = statistics.mean(r["comp_wall_ms"] for r in rs) / 1000.0
+            sbp = statistics.mean(r["cost_sonnet_bp_usd"] for r in rs)
+            ds = statistics.mean(r["cost_deepseek_usd"] for r in rs)
+            ut = statistics.mean(r["unit_test_pass_rate"] for r in rs) * 100.0
+            sol = sum(r["pass_at_1"] for r in rs)
+            cps = (sum(r["cost_sonnet_bp_usd"] for r in rs) / sol) if sol > 0 else float("inf")
+            cps_s = f"{cps:.3f}" if sol > 0 else "---"
+            c2_sum[st] = {"comp": comp, "late": late, "hit": hit, "ttft": ttft, "wall": wall, "cmp_w": cmp_w, "sbp": sbp, "ds": ds, "ut": ut, "sol": sol, "cps": cps}
+            lines.append(
+                f"{labs2[st]} & {comp:.2f}({late}) & {hit:.1f} & {ttft:.1f} & {wall:.1f} & {cmp_w:.1f} & {sbp:.4f} & {cps_s} & {ut:.1f} & {sol}/16 ({100*sol/16:.1f}\\%) \\\\"
+            )
+            if st == "cacheopt_coupled_qsafe":
+                lines.append(r"\midrule")
+
+        # Export Track C2 macros
+        macros["TrackCTwoNTasks"] = "16"
+        macros["TrackCTwoTotalTurns"] = str(sum(r["horizon_T"] for r in rows))
+        macros["TrackCTwoQsafeSon"] = f"\\${c2_sum['cacheopt_coupled_qsafe']['sbp']:.4f}"
+        macros["TrackCTwoSfSon"] = f"\\${c2_sum['sf_k10']['sbp']:.4f}"
+        macros["TrackCTwoTokSon"] = f"\\${c2_sum['sf_token_thresh']['sbp']:.4f}"
+        macros["TrackCTwoQsafeWall"] = f"{c2_sum['cacheopt_coupled_qsafe']['wall']:.1f}\\,s"
+        macros["TrackCTwoSfWall"] = f"{c2_sum['sf_k10']['wall']:.1f}\\,s"
+        macros["TrackCTwoTpWall"] = f"{c2_sum['tokenpilot_b8']['wall']:.1f}\\,s"
+        macros["TrackCTwoClWall"] = f"{c2_sum['cacheopt_plus_lifecycle']['wall']:.1f}\\,s"
+        macros["TrackCTwoQsafeCps"] = f"\\${c2_sum['cacheopt_coupled_qsafe']['cps']:.3f}"
+        macros["TrackCTwoSfCps"] = f"\\${c2_sum['sf_k10']['cps']:.3f}"
+        macros["TrackCTwoTokCps"] = f"\\${c2_sum['sf_token_thresh']['cps']:.3f}"
+        macros["TrackCTwoQsafeUt"] = f"{c2_sum['cacheopt_coupled_qsafe']['ut']:.1f}\\%"
+        macros["TrackCTwoSfUt"] = f"{c2_sum['sf_k10']['ut']:.1f}\\%"
+        macros["TrackCTwoTpUt"] = f"{c2_sum['tokenpilot_b8']['ut']:.1f}\\%"
+        macros["TrackCTwoClUt"] = f"{c2_sum['cacheopt_plus_lifecycle']['ut']:.1f}\\%"
+
+        lines.extend([
+            r"\bottomrule",
+            r"\end{tabular}",
+            r"\caption{Track~C2 (Hidden Variable Horizons $T\in\{12,16,18,22\}$, Interleaved Order, Neutral Hex Session Tags, Full Wall-Clock Timing): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 16 tasks $\times$ 5 conditions = 80 episodes, 1,360 turn-level logged requests; \texttt{data/real\_coding\_unified\_v2\_vllm.jsonl}). ``Wall(s)'' includes main turns, summarizer/validator calls (``Cmp(s)''), and scheduling CPU time; ``(Late)'' counts causal compactions triggered within 2 turns of an unseen horizon end. \method{} Q-Safe beats \texttt{TokThresh} on Pass@1 (5/16 vs.\ 4/16), modeled Sonnet cost ($-12.5\%$), and cost/solved ($-29.8\%$); vs.\ \texttt{SF+k=10}, steady-state ($\text{ep}\ge 1$) Main TTFT ($-2.40\%$) and modeled Sonnet cost ($-7.50\%$) drop significantly while total wall-clock ties (dominated by 12\,s summarizer decode) and Pass@1 differs by 1 task (5/16 vs.\ 6/16). Lightweight 7B lifecycle eviction slashes total wall-clock ($-27.8\%$), with \method{}+Lifecycle beating TokenPilot-B8 on wall-clock ($-10.4\%$) and Sonnet cost ($-20.6\%$), but 7B zero-shot validator recall errors (\texttt{NONE} drops) collapse Pass@1 on both lifecycle policies.}",
+            r"\label{tab:real_coding_unified_v2}",
+            r"\end{table}",
+        ])
+        (TAB_DIR / "real_coding_unified_v2.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    # Emit auto-generated metrics macro file (zero manual prose drift!)
+    if macros:
+        m_lines = ["% Auto-generated by src/gen_paper_tables.py from data/*.jsonl — DO NOT HAND-EDIT"]
+        for k, v in sorted(macros.items()):
+            m_lines.append(f"\\newcommand{{\\{k}}}{{{v}}}")
+        (TAB_DIR / "metrics_macros.tex").write_text("\n".join(m_lines) + "\n", encoding="utf-8")
 
 
 def main() -> None:

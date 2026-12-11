@@ -45,15 +45,25 @@ evaluation_metrics:
 gates:
   gate1_topic_approved: true
   gate2_dry_run_approved: true
-  gate3_pdf_verified: true
+  gate3_pdf_verified: true # 编译/制品验收通过；不代表学术冷审通过或已获投稿批准
   gate4_interview_prep_done: false
 
 links:
   github_repo: "https://github.com/BlankShuvi/cacheopt-prefix-scheduling"
-  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_unified.ipynb"
+  colab_notebook: "https://colab.research.google.com/github/BlankShuvi/cacheopt-prefix-scheduling/blob/main/notebooks/colab_track_c_v2.ipynb"
   overleaf_project: ""
   arxiv_id: ""
 
+latest_review:
+  date: "2026-12-11"
+  standard: "ICML 2027 / ICME 2027 作者侧冷审 → 已完成第 1 轮全面技术整改"
+  report: "reviews/2026-12-11-icml-icme-review.md"
+  recomputed_metrics: "reviews/2026-12-11-icml-icme-metrics.json"
+  remediation_status: "已闭环 C1(0.675写入附加费+单测)、C3(断点回溯+冻结快照+折算口径)、C5(双盲匿名PDF)、M1(端到端总墙钟)、M2(隐藏可变步长无t<T-2)、M3(TokThresh/TokenPilot-B8+正交组合)、M4(16题交错+中性HexTag+1,360逐请求审计日志)、M5/W1/W2(全宏化+Figure 7同屏展示质量+无障碍纹路)。诚实保留未测边界：无商业API实调、非自主闭环仓库Agent、7B摘要解码/验证器召回瓶颈。"
+  submission_ready_arxiv_workshop_tmlr: true
+  submission_ready_icml_main: false
+
 next_actions:
-  - "上传 arXiv 源码包 dist/cacheopt-arxiv-2026-12.tar.gz（Kangqi Jiang, Independent Researcher, 1808182191@qq.com，已通过 3-pass 独立解包零告警编译验收）至 cs.AI / cs.DC / cs.SE"
-  - "（可选）同步制作 TMLR 官方模板双盲版投 OpenReview，并启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"
+  - "Gate 3 复核：可立即上传实名 arXiv 包 dist/cacheopt-arxiv-2026-12.tar.gz（26页0告警）或使用双盲匿名包 dist/cacheopt-double-blind-anon.pdf 投 Workshop / TMLR"
+  - "（若计划冲击 ICML 主会）后续需补 3 项：32B+ 强摘要/验证器验证成本-质量双赢、少量商业 API usage 逐请求对账、以及公开自主闭环仓库基准"
+  - "（求职随时可启）Gate 4：30 分钟 15 问简历与面试防穿帮演练"

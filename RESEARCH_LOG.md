@@ -2,6 +2,18 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-11 — 逐条闭环 Codex ICML 冷审（C1/C2/C3/C5/M1–M5/W1–W2）与 Track C2 L4 80 局真机审计
+- **C1 & C3 核心数学与计费模型修复（9/9 单测通过）**：
+  - 修正 Corollary 1 为精确含写入附加费形式 $\alpha_{\mathrm{eff}}(Q, m)=(1-m)+m[Q\alpha+(1-Q)c_w]$ 及 $C_{\mathrm{bust}}(Q, m)=C_{\mathrm{call}}(m)+mQ(c_w-\alpha)S$，写入确定性单测核验 `(Q=0.5, alpha=0.10, c_w=1.25, m=1) -> 0.675` 与 `bill_turn_explicit_or_auto` 9 位小数一致。
+  - 修复 `src/cacheopt/pricing.py` 增长对话中移动断点的向前查表语义并新增单测；冻结 Dec-2026 价格快照（`arXiv:2612.15434` Table 1）并注明 Anthropic `$0.10/M, L_min=512` 尺度不变性；正文全文区分「vLLM 实测指标」与「商服价格模型折算费用」。
+- **M2 & M3 近邻基线与全量仿真重跑**：
+  - 核读 TokenPilot（`arXiv:2606.17016` §3.3）原文，重写 Related Work 准确描述；SWE-smith 补齐 `Tok10K` 基线（DeepSeek 上仍 +20.83%，`CacheOpt` 最坏 +1.87%）。
+  - Exp 5 v2（200 场景）：同摘要算子下 Corollary 1 将 regret 砍 **6.3×**（`+20.49% -> +3.28%`，优于 `TokThresh` `+8.37%`、`SF+k=10` `+13.35%`）；同生命周期淘汰算子下 **`CacheOpt + Lifecycle` 胜独立 `TokenPilot-B8` 达 `-8.40%`（88.0% 胜/平率）**。
+- **Track C2（NVIDIA L4 BF16 16 独立任务 × 5 交错条件 = 80 局 + 1,360 逐请求审计日志，已释放 L4 GPU）**：
+  - 严格隐藏可变步长 `T in {12,16,18,22}`（彻底移除 `t < n_turns - 2` 与 `/{n_turns}`）、拉丁方交错顺序、中性随机 hex `SESSION_TAG`、完整主请求+摘要/验证器总墙钟耗时与逐请求全量回执落盘（SHA-256 校验通过：`data/real_coding_unified_v2_vllm.jsonl` + `data/real_coding_unified_v2_turns.jsonl`）。
+  - 诚实呈现核心实证：`CacheOpt Q-Safe` 全面胜出 `TokThresh`（Pass@1 `5/16 vs 4/16`，每成功任务成本 `-29.8%`、总墙钟 `-17.7%`）；对比 `SF+k=10` 稳态 TTFT `-2.40%` / Sonnet 折算 `-7.50%`，但 `~12s` 7B 摘要解码抵消总墙钟收益（`53.1s vs 52.9s`），`10/16` 题持平、`1` 胜、`5` 微跌（含 `template_mustache_render` 漏 `import re`）；`CacheOpt+Lifecycle` 对 `TokenPilot-B8` 在 5 项效率指标全部严格 `< 0`（总墙钟 `-10.44%`，比 `SF+k=10` 快 `-27.75%`），但 7B 零样本生命周期验证器频繁输出 `NONE` 丢弃线索导致双生命周期策略质量崩塌，已作为核心负面教训完整披露。
+- **全宏化 + 无障碍图 7 + 双产物打包**：新增 `manuscript/tables/metrics_macros.tex` 消除正文数字漂移；重绘 Okabe-Ito 色盲友好 + 纹路 + 同屏展示「成本+墙钟+质量」的 Figure 7；编出 **26 页零告警零 Overfull** 的实名 [main.pdf](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/manuscript/main.pdf)、arXiv 源码包 `dist/cacheopt-arxiv-2026-12.tar.gz` 与双盲匿名 PDF `dist/cacheopt-double-blind-anon.pdf`（0 身份泄露）。
+
 ## 2026-12-11 — 全栈通用性攻关收官（Corollary 1 + Exp 5 200 未筛选场景 + Track C L4 BF16 真机实测，24 页零警告定稿）
 - **正面攻破「分模块特化、缺乏通用性」质疑**：
   - 在 200 未筛选随机全栈场景（全部 3 模块同时开启、严格不可变 append-only 历史段、均衡 4 负载形态含 25% 纯静态前缀 × 6 服务商）上，定位并实证了**跨模块耦合失效**：旧版未耦合 Theorem 3 忽略上游可变块失效概率 $Q_{\mathrm{ctx}}$（以及 Haiku `L_min=4096` 下仅对上下文块做 DP 漏掉对话历史的问题），平均 regret 高达 **+18.63%**（DeepSeek 达 +52.03%），反而输给简单 `Static-First + k=10`（+11.62%）。

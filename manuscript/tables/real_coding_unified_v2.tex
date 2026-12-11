@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{lccccccccc}
+\toprule
+Full-Stack Policy (Track~C2, $n=16$) & Comp.(Late) & Hit(\%) & TTFT(ms) & Wall(s) & Cmp(s) & Son.(\$) & \$/Sol & UT(\%) & Pass@1 \\
+\midrule
+SF + Auto + $k=10$ (Sum.) & 1.25(8) & 31.8 & 866.0 & 52.9 & 12.1 & 0.1341 & 0.358 & 73.8 & 6/16 (37.5\%) \\
+SF + Auto + TokThresh (Sum.) & 0.75(2) & 28.1 & 931.4 & 51.6 & 7.6 & 0.1424 & 0.570 & 71.2 & 4/16 (25.0\%) \\
+\textbf{CacheOpt Q-Safe ($k_{\min}=10$)} & 1.25(8) & 33.3 & 851.9 & 53.1 & 12.6 & 0.1250 & 0.400 & 60.0 & 5/16 (31.2\%) \\
+\midrule
+TokenPilot-B8 (7B Val.) & 1.50(4) & 25.1 & 879.2 & 42.8 & 0.8 & 0.1351 & 0.540 & 51.2 & 4/16 (25.0\%) \\
+CacheOpt + Lifecycle (7B Val.) & 2.00(0) & 29.1 & 792.3 & 37.7 & 0.6 & 0.1064 & --- & 43.8 & 0/16 (0.0\%) \\
+\bottomrule
+\end{tabular}
+\caption{Track~C2 (Hidden Variable Horizons $T\in\{12,16,18,22\}$, Interleaved Order, Neutral Hex Session Tags, Full Wall-Clock Timing): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 16 tasks $\times$ 5 conditions = 80 episodes, 1,360 turn-level logged requests; \texttt{data/real\_coding\_unified\_v2\_vllm.jsonl}). ``Wall(s)'' includes main turns, summarizer/validator calls (``Cmp(s)''), and scheduling CPU time; ``(Late)'' counts causal compactions triggered within 2 turns of an unseen horizon end. \method{} Q-Safe beats \texttt{TokThresh} on Pass@1 (5/16 vs.\ 4/16), modeled Sonnet cost ($-12.5\%$), and cost/solved ($-29.8\%$); vs.\ \texttt{SF+k=10}, steady-state ($\text{ep}\ge 1$) Main TTFT ($-2.40\%$) and modeled Sonnet cost ($-7.50\%$) drop significantly while total wall-clock ties (dominated by 12\,s summarizer decode) and Pass@1 differs by 1 task (5/16 vs.\ 6/16). Lightweight 7B lifecycle eviction slashes total wall-clock ($-27.8\%$), with \method{}+Lifecycle beating TokenPilot-B8 on wall-clock ($-10.4\%$) and Sonnet cost ($-20.6\%$), but 7B zero-shot validator recall errors (\texttt{NONE} drops) collapse Pass@1 on both lifecycle policies.}
+\label{tab:real_coding_unified_v2}
+\end{table}

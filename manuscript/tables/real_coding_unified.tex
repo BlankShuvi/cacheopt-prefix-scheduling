@@ -1,17 +1,17 @@
 \begin{table}[t]
 \centering
 \scriptsize
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{2.0pt}
 \begin{tabular}{lcccccccc}
 \toprule
-Full-Stack Policy & Comp. & Hit (\%) & TTFT (ms) & Sonnet (\$) & DS 50$\times$ (\$) & GLM 5$\times$ (\$) & UT (\%) & Pass@1 (\%) \\
+Full-Stack Policy (Track~C1, $n=12$) & Comp. & Hit (\%) & Main TTFT (ms) & Sonnet (\$) & \$/Solved & DS (\$) & UT (\%) & Pass@1 \\
 \midrule
-Static-First + Auto + $k=10$ & 1.0 & 31.6 & 887.8 & 0.1415 & 0.00828 & 0.00886 & 78.3 & 41.7 \\
-Size-Desc + Auto + $k=10$ & 1.0 & 17.9 & 1044.2 & 0.1647 & 0.00976 & 0.01006 & 71.7 & 33.3 \\
-CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & 0.0 & 25.4 & 1076.8 & 0.1463 & 0.00986 & 0.01038 & 68.3 & 33.3 \\
-\textbf{CacheOpt Unified Coupled} & 2.4 & \textbf{39.3} & \textbf{799.9} & \textbf{0.1270} & \textbf{0.00755} & \textbf{0.00827} & 61.7 & 33.3 \\
+Static-First + Auto + $k=10$ & 1.0 & 31.6 & 887.8 & 0.1415 & 0.340 & 0.00828 & 78.3 & 5/12 (41.7\%) \\
+Size-Desc + Auto + $k=10$ & 1.0 & 17.9 & 1044.2 & 0.1647 & 0.494 & 0.00976 & 71.7 & 4/12 (33.3\%) \\
+CacheOpt Uncoupled ($Q_{\mathrm{ctx}}=1$) & 0.0 & 25.4 & 1076.8 & 0.1463 & 0.439 & 0.00986 & 68.3 & 4/12 (33.3\%) \\
+\textbf{CacheOpt Coupled ($k_{\min}=5$)} & 2.4 & 39.3 & 799.9 & 0.1270 & 0.381 & 0.00755 & 61.7 & 4/12 (33.3\%) \\
 \bottomrule
 \end{tabular}
-\caption{Track~C: Live GPU 3-module unified real-codebase evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 executable Python tasks $\times$ 4 stacks $\times$ 18 turns = 864 streaming turns + live LLM summarizer calls; generated directly from \texttt{data/real\_coding\_unified\_vllm.jsonl}). All three modules run simultaneously with zero prior $p_i$ and zero knowledge of $T$.}
+\caption{Track~C1 (Aggressive $k_{\min}=5$ Operating Point): Live NVIDIA L4 BF16 evaluation (\texttt{Qwen2.5-Coder-7B-Instruct}, 12 tasks $\times$ 18 turns = 864 streaming turns; \texttt{data/real\_coding\_unified\_vllm.jsonl}). Modeled commercial costs map vLLM measured token counts onto frozen Dec-2026 price cards. Aggressive coupled compaction ($2.4$ calls/ep) cuts Main-Turn TTFT ($-9.80\%$) and per-episode modeled Sonnet cost ($-9.86\%$), but repeated 7B re-summarization drops unit-test pass rate ($78.3\%\to 61.7\%$) and increases modeled Sonnet cost per solved task ($+12.2\%$, \$0.340$\to$\$0.381), motivating the quality-constrained and wall-clock-timed Track~C2 study below.}
 \label{tab:real_coding_unified}
 \end{table}
