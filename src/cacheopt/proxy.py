@@ -124,18 +124,18 @@ class CacheOptMiddleware:
         }
 
     def estimated_upstream_survival_q(self) -> float:
-        """Return effective survival probability Q_eff of conversation history given Modules 1 & 2.
-
-        If an explicit-breakpoint provider left the conversation history unmarked (Module 2
-        determined Q_ctx <= Q*), unmarked history always pays the full miss rate (Q_eff = 0).
-        """
-        if self.prov.max_breakpoints > 0 and not self._last_history_cached:
-            return 0.0
+        """Return Module 1's estimated survival probability Q_ctx = prod(1 - p_hat_i) of context blocks."""
         q = 1.0
         for blk in self._last_ordered:
             p_hat = self.order_scheduler.estimate_p(blk.block_id)
             q *= max(0.0, min(1.0, 1.0 - p_hat))
         return q
+
+    def is_history_marked(self) -> bool:
+        """Return whether conversation history is currently inside a cached breakpoint span."""
+        if self.prov.max_breakpoints == 0:
+            return True
+        return self._last_history_cached
 
     def check_compaction(
         self,
@@ -148,10 +148,12 @@ class CacheOptMiddleware:
     ) -> CompactionDecision:
         self.compaction_controller.observe_turn_growth(new_turn_tokens)
         q_ctx = self.estimated_upstream_survival_q() if coupled else 1.0
+        hist_marked = self.is_history_marked() if coupled else True
         return self.compaction_controller.decide(
             current_total_input_tokens=current_total_input_tokens,
             current_summary_tokens=current_summary_tokens,
             current_tail_tokens=current_tail_tokens,
             remaining_turns_estimate=remaining_turns_estimate,
             upstream_survival_q=q_ctx,
+            history_marked=hist_marked,
         )

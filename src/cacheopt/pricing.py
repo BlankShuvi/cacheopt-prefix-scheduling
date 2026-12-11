@@ -1,6 +1,16 @@
 """Exact multi-provider prefix-cache price cards and turn-level billing engine.
 
-Price cards grounded directly in arXiv:2612.15434 Table 1 (Dec 2026) and provider specs.
+Frozen price-card snapshot grounded in Reischl et al. (arXiv:2612.15434, Table 1, Dec 2026).
+Note on Anthropic price-card updates: alternative Anthropic tiers with lower base/read prices
+(e.g., $1.00/$0.10 per 1M tokens) or smaller L_min (e.g., 512 tokens) retain the exact same
+dimensionless ratios alpha = 0.10 and c_w = 1.25, leaving Theorem 1 (rho_i), Theorem 2's
+cutoff Q*(H), and Corollary 1's normalized carrying rate alpha_eff(Q, m) invariant.
+
+Scope of the abstract cache model implemented here:
+- Deterministic prefix matching across consecutive turns within TTL (no idle TTL expiration).
+- Explicit-breakpoint lookup matches the longest previously cached breakpoint b_prev within
+  both the current matching prefix (lcp_blocks) and the current marked prefix (max_bp),
+  supporting advancing trailing breakpoints across growing multi-turn histories.
 """
 
 from __future__ import annotations
@@ -135,12 +145,14 @@ def bill_turn_explicit_or_auto(
     marked_tokens = prefix_sums[max_bp]
     uncached_tokens = total_in - marked_tokens
 
-    # A breakpoint b hits iff it was also cached on prev turn AND all blocks 1..b match
+    # Explicit-breakpoint lookup: hits the longest previously cached breakpoint b_prev
+    # within the matching leading prefix (lcp_blocks) and current marked span (max_bp),
+    # supporting advancing trailing breakpoints on growing multi-turn conversations.
     prev_bp_set = set(prev_breakpoints or ())
     hit_tokens = 0
-    if prev_seq:
-        for b in reversed(valid_curr_bps):
-            if b <= lcp_blocks and b in prev_bp_set:
+    if prev_seq and prev_bp_set:
+        for b in sorted(prev_bp_set, reverse=True):
+            if 1 <= b <= lcp_blocks and b <= max_bp and prefix_sums[b] >= prov.min_cache_tokens:
                 hit_tokens = prefix_sums[b]
                 break
 

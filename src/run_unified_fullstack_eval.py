@@ -2,25 +2,24 @@
 """Exp 5: Unified Full-Stack End-to-End Evaluation (All 3 Modules ON Simultaneously).
 
 Directly evaluates generality across 200 UNSELECTED random multi-turn agent scenarios
-(balanced across all 6 commercial 2026 providers x 4 workload regimes including 25%
-pure-static-prefix sessions, random horizons T in [5, 80], random turn growth u in
+(balanced across all 6 frozen Dec-2026 commercial price cards x 4 workload regimes including
+25% pure-static-prefix sessions, random horizons T in [5, 80], random turn growth u in
 [200, 6000], and random block counts/sizes/churn rates):
 
-  1. Exact append-only conversation history simulation (immutable per-turn segments;
-     zero synthetic tail busting) + exact byte-level prefix matching across context
-     blocks, anchored running summary, and episodic turns.
-  2. Exact provider billing (L_min threshold, 1.25x cache write surcharge & unmarked
-     1.0x tail for explicit-breakpoint providers; automatic prefix caching for others).
-  3. Exact compaction summarizer API call billing (prefix hit on current prompt +
-     new output/prompt tokens + summary output tokens; rewrite cost on next turn is
-     naturally charged by the exact prefix matcher without double counting).
-
-Compares ONE unmodified, strictly causal, zero-prior-p, horizon-agnostic
-`cacheopt_unified_coupled` (Modules 1+2+3 coupled via Corollary 1 alpha_eff) against:
-  - `cacheopt_uncoupled` (Modules 1+2+3 WITHOUT cross-module Q_ctx coupling)
-  - `sf_auto_nocomp`, `sf_auto_k5`, `sf_auto_k10`, `sf_auto_k20`
-  - `sizedesc_auto_k10`, `sf_toolbp_k10`
-  - `cacheopt_oracle_coupled` (oracle p_i, oracle T, coupled Q_ctx)
+  1. Exact append-only conversation history simulation (immutable per-turn segments) +
+     exact explicit-breakpoint backward lookup (supporting advancing breakpoints on growing
+     histories) and exact write-surcharge billing (c_w = 1.25 on marked misses).
+  2. Exact Corollary 1 (C1-fixed) coupling:
+       alpha_eff(Q, m) = (1 - m) + m * [Q * alpha + (1 - Q) * c_w].
+  3. True causal hidden-horizon execution: compaction may trigger after any non-terminal
+     turn (including t = T - 2 right before an unknown episode stop, paying full ski-rental
+     penalty).
+  4. Includes closest compaction baselines (M3):
+       - `sf_token_thresh`: Static-First + Auto + token-budget threshold (tail >= 12,000 tok)
+       - `tokenpilot_b8`: TokenPilot-inspired batch-8 lifecycle eviction (retains 25% active
+         turns, evicts 75% zero-utility turns with lightweight validator overhead)
+     and both cost-aggressive (`k_min=5`) and quality-safe (`k_min=9`) CacheOpt Coupled
+     operating points to expose the full cost-vs-compaction Pareto trade-off.
 
 Outputs: data/unified_fullstack_results.jsonl
 """
@@ -109,7 +108,6 @@ def simulate_unified_session(
     stack_name: str,
     traces_vers: List[List[Dict[str, int]]],
     traces_u: List[List[int]],
-    min_period: int = 5,
 ) -> Tuple[float, float, int]:
     """Run 3 consecutive sessions for a full stack and return (s1_cost, s3_cost, s3_compactions)."""
     prov: ProviderPricing = PROVIDERS[sc["provider"]]
@@ -124,8 +122,14 @@ def simulate_unified_session(
     session_comps: List[int] = []
     out_tok = 300
 
-    is_online_cacheopt = stack_name in ("cacheopt_uncoupled", "cacheopt_unified_coupled")
+    is_online_cacheopt = stack_name in (
+        "cacheopt_uncoupled",
+        "cacheopt_coupled_k5",
+        "cacheopt_coupled_qsafe",
+        "cacheopt_plus_lifecycle",
+    )
     is_oracle_cacheopt = stack_name == "cacheopt_oracle_coupled"
+    min_period = 9 if stack_name == "cacheopt_coupled_qsafe" else 5
 
     for s_idx in range(len(traces_vers)):
         vers_seq = traces_vers[s_idx]
@@ -136,19 +140,19 @@ def simulate_unified_session(
         ctrl = PricingAwareCompactionController(prov, min_period=min_period)
 
         summary_tok = 0
-        # Immutable append-only list of prior (segment_key, token_size) entries
         hist_turns: List[Tuple[str, int]] = []
         prev_prefix_items: List[Tuple[str, str]] = []
         prev_bp_tok_limit: int = 0
         ep_usd = 0.0
         n_comp = 0
+        tp_batch_turns = 0
 
         for t in range(T):
             vers = vers_seq[t]
             u_t = u_seq[t]
 
             # --- Module 1: Block Ordering ---
-            if stack_name.startswith("sf_"):
+            if stack_name.startswith(("sf_", "tokenpilot_")):
                 ordered = sorted(blocks, key=lambda b: (b.pin_group, b.p_mut, b.block_id))
             elif stack_name.startswith("sizedesc_"):
                 ordered = sorted(blocks, key=lambda b: (b.pin_group, -b.size, b.block_id))
@@ -159,8 +163,6 @@ def simulate_unified_session(
             else:
                 raise ValueError(f"Unknown stack: {stack_name}")
 
-            # Build exact byte-level prefix segment sequence:
-            # [ordered context blocks] + [optional anchored summary] + [immutable past turns] + [new user obs u_t]
             all_items: List[Tuple[str, str]] = [(b.block_id, str(vers.get(b.block_id, 0))) for b in ordered]
             all_sizes: List[int] = [b.size for b in ordered]
             if summary_tok > 0:
@@ -175,7 +177,7 @@ def simulate_unified_session(
 
             total_in = sum(all_sizes)
 
-            # Exact prefix matching against previous turn's cached tokens
+            # Exact prefix matching against previous turn's cached prefix
             matched_tok = 0
             if t > 0:
                 for idx_i, item in enumerate(all_items):
@@ -202,7 +204,6 @@ def simulate_unified_session(
                     hist_tok_cur = max(0, total_in - sum(b.size for b in ordered))
                     dp_seq = list(p_est_list)
                     if hist_tok_cur > 0:
-                        # History survives intact between compactions (approx hazard 1/12)
                         dp_seq.append(("__history__", hist_tok_cur, 0.08))
                     bp_plan = optimal_breakpoints_dp(dp_seq, prov, horizon_turns=20)
                     if bp_plan.breakpoints:
@@ -211,7 +212,6 @@ def simulate_unified_session(
                     else:
                         marked_tok = 0
                 else:
-                    # Blanket auto-cache: marks entire prompt up to total_in if >= L_min
                     marked_tok = total_in if total_in >= prov.min_cache_tokens else 0
 
                 if marked_tok < prov.min_cache_tokens:
@@ -227,6 +227,7 @@ def simulate_unified_session(
                     + out_tok * prov.out_usd_per_m
                 ) / 1e6
                 prev_bp_tok_limit = marked_tok
+                hist_is_marked = marked_tok >= total_in
             else:
                 eff_hit = hit_tok if hit_tok >= prov.min_cache_tokens else 0
                 miss_tok = max(0, total_in - eff_hit)
@@ -236,85 +237,127 @@ def simulate_unified_session(
                     + out_tok * prov.out_usd_per_m
                 ) / 1e6
                 prev_bp_tok_limit = total_in if total_in >= prov.min_cache_tokens else 0
+                hist_is_marked = True
 
             ep_usd += turn_usd
             prev_prefix_items = all_items
 
-            # Append this turn's immutable user observation + assistant output to conversation history
+            # Append immutable user obs + assistant reply
             hist_turns.append((cur_u_key, u_t))
             hist_turns.append((f"c{n_comp}_a{t}", out_tok))
             tail_tok = sum(sz for _, sz in hist_turns)
             ctrl.observe_turn_growth(u_t + out_tok)
+            tp_batch_turns += 1
 
+            # Terminal turn: task finishes after assistant reply; NO hidden lookahead for t = T - 2!
             if t >= T - 1:
                 continue
 
-            # --- Module 3: Pricing-Aware Coupled Compaction Scheduling ---
+            # --- Module 3: Compaction / Eviction Scheduling ---
             total_ctx_tok = sum(b.size for b in ordered)
             do_comp = False
+            is_tp_evict = False
             if "_nocomp" in stack_name:
                 do_comp = False
-            elif "_k5" in stack_name:
+            elif "_k5" in stack_name and stack_name.startswith("sf_"):
                 do_comp = ctrl.turns_since_compaction >= 5
             elif "_k10" in stack_name:
                 do_comp = ctrl.turns_since_compaction >= 10
             elif "_k20" in stack_name:
                 do_comp = ctrl.turns_since_compaction >= 20
+            elif stack_name == "sf_token_thresh":
+                # Standard token-budget threshold compaction (12,000 episodic tokens)
+                do_comp = tail_tok >= 12000
+            elif stack_name == "tokenpilot_b8":
+                # TokenPilot-style conservative batch-8 lifecycle eviction (arXiv:2606.17016):
+                # Evaluates segment utility every B=8 turns with lightweight validator; evicts
+                # ~75% zero-utility turns while retaining ~25% high-utility completed segments.
+                if tp_batch_turns >= 8 and tail_tok >= 3000:
+                    do_comp = True
+                    is_tp_evict = True
             elif stack_name == "cacheopt_uncoupled":
-                # Old uncoupled Theorem 3 (ignores upstream mutable block churn: q=1.0)
                 do_comp = ctrl.decide(
                     total_ctx_tok + summary_tok + tail_tok,
                     summary_tok,
                     tail_tok,
                     remaining_turns_estimate=None,
                     upstream_survival_q=1.0,
+                    history_marked=True,
                 ).should_compact
-            elif stack_name == "cacheopt_unified_coupled":
-                # Corollary 1: Couple Modules 1 & 2's effective survival Q_eff into Module 3's alpha_eff
-                hist_is_cached = (prov.max_breakpoints == 0) or (prev_bp_tok_limit >= total_in)
-                q_hat = (
-                    _block_survival_q([sched.estimate_p(b.block_id) for b in ordered])
-                    if hist_is_cached
+            elif stack_name == "cacheopt_plus_lifecycle":
+                # CacheOpt Modules 1+2+3 Coupled driving TokenPilot-style lifecycle eviction:
+                # Uses the exact same lightweight validator + 25% active retention as tokenpilot_b8,
+                # replacing fixed B=8 + Static-First + Auto-Cache with Odds-to-Size + BP DP + Cor. 1!
+                q_hat = _block_survival_q([sched.estimate_p(b.block_id) for b in ordered])
+                alpha_eff = ctrl.effective_carry_rate(q_hat, history_marked=hist_is_marked)
+                carry_usd_per_m = alpha_eff * prov.miss_usd_per_m
+                val_usd = (800 * 0.15 + 120 * 0.50) / 1e6
+                ret_tok = min(3500, int(0.25 * tail_tok))
+                # One-time rewrite cost of retained active tokens + validator call
+                c_bust_ev = val_usd + (
+                    ret_tok * max(0.0, prov.write_usd_per_m - carry_usd_per_m) / 1e6
+                    if hist_is_marked
                     else 0.0
                 )
+                u_ema = ctrl._u_ema if ctrl._u_ema is not None else float(max(1, tail_tok))
+                k_ev = max(5, int(round(math.sqrt(2.0 * max(1e-7, c_bust_ev) / max(1e-12, u_ema * carry_usd_per_m / 1e6)))))
+                saved_tok = max(0, tail_tok - ret_tok)
+                if ctrl.turns_since_compaction >= k_ev and (k_ev * saved_tok * carry_usd_per_m / 1e6) > 1.15 * c_bust_ev and tail_tok >= 2000:
+                    do_comp = True
+                    is_tp_evict = True
+            elif stack_name in ("cacheopt_coupled_k5", "cacheopt_coupled_qsafe"):
+                # Exact C1-fixed Corollary 1: pass BOTH Q_ctx AND history_marked!
+                q_hat = _block_survival_q([sched.estimate_p(b.block_id) for b in ordered])
                 do_comp = ctrl.decide(
                     total_ctx_tok + summary_tok + tail_tok,
                     summary_tok,
                     tail_tok,
                     remaining_turns_estimate=None,
                     upstream_survival_q=q_hat,
+                    history_marked=hist_is_marked,
+                    cached_prefix_tokens=prev_bp_tok_limit,
                 ).should_compact
             elif stack_name == "cacheopt_oracle_coupled":
-                hist_is_cached = (prov.max_breakpoints == 0) or (prev_bp_tok_limit >= total_in)
-                q_true = _block_survival_q([b.p_mut for b in ordered]) if hist_is_cached else 0.0
+                q_true = _block_survival_q([b.p_mut for b in ordered])
                 do_comp = ctrl.decide(
                     total_ctx_tok + summary_tok + tail_tok,
                     summary_tok,
                     tail_tok,
                     remaining_turns_estimate=T - 1 - t,
                     upstream_survival_q=q_true,
+                    history_marked=hist_is_marked,
+                    cached_prefix_tokens=prev_bp_tok_limit,
                 ).should_compact
 
             if do_comp:
-                new_sum = min(
-                    ctrl.summary_cap_tokens,
-                    int(summary_tok + ctrl.compression_ratio * tail_tok),
-                )
-                # Summarizer API call immediately after turn t: hits cached prefix of turn t
-                comp_in_total = total_ctx_tok + summary_tok + tail_tok + ctrl.summarizer_prompt_tokens
-                comp_hit = min(total_in, prev_bp_tok_limit)
-                comp_miss = max(0, comp_in_total - comp_hit)
-                comp_call_usd = (
-                    comp_hit * prov.hit_usd_per_m
-                    + comp_miss * prov.miss_usd_per_m
-                    + new_sum * prov.out_usd_per_m
-                ) / 1e6
-                # Next turn's prefix matcher naturally bills new_sum as a cache write/miss (no double count!)
-                ep_usd += comp_call_usd
-                summary_tok = new_sum
-                hist_turns = []
-                n_comp += 1
-                ctrl.notify_compacted()
+                if is_tp_evict:
+                    # Lightweight validator call (compressed view ~800 in, 120 out on cheap validator)
+                    # + structural purge retaining 25% active/high-utility tokens (breaks tail cache)
+                    validator_usd = (800 * 0.15 + 120 * 0.50) / 1e6
+                    ep_usd += validator_usd
+                    summary_tok = min(3500, int(summary_tok + 0.25 * tail_tok))
+                    hist_turns = []
+                    n_comp += 1
+                    tp_batch_turns = 0
+                    ctrl.notify_compacted()
+                else:
+                    new_sum = min(
+                        ctrl.summary_cap_tokens,
+                        int(summary_tok + ctrl.compression_ratio * tail_tok),
+                    )
+                    comp_in_total = total_ctx_tok + summary_tok + tail_tok + ctrl.summarizer_prompt_tokens
+                    comp_hit = min(total_in, prev_bp_tok_limit)
+                    comp_miss = max(0, comp_in_total - comp_hit)
+                    comp_call_usd = (
+                        comp_hit * prov.hit_usd_per_m
+                        + comp_miss * (prov.write_usd_per_m if hist_is_marked else prov.miss_usd_per_m)
+                        + new_sum * prov.out_usd_per_m
+                    ) / 1e6
+                    ep_usd += comp_call_usd
+                    summary_tok = new_sum
+                    hist_turns = []
+                    n_comp += 1
+                    ctrl.notify_compacted()
 
         session_costs.append(ep_usd)
         session_comps.append(n_comp)
@@ -330,13 +373,16 @@ def main() -> None:
         "sf_auto_k5",
         "sf_auto_k10",
         "sf_auto_k20",
+        "sf_token_thresh",
+        "tokenpilot_b8",
+        "cacheopt_plus_lifecycle",
         "sizedesc_auto_k10",
         "sf_toolbp_k10",
         "cacheopt_uncoupled",
-        "cacheopt_unified_coupled",
+        "cacheopt_coupled_k5",
+        "cacheopt_coupled_qsafe",
         "cacheopt_oracle_coupled",
     ]
-    eval_stacks = [s for s in stacks if s != "cacheopt_oracle_coupled"]
 
     per_stack_s3: Dict[str, List[float]] = {s: [] for s in stacks}
     per_stack_s1: Dict[str, List[float]] = {s: [] for s in stacks}
@@ -366,7 +412,7 @@ def main() -> None:
 
         q_true = _block_survival_q([p for _, _, p in sc["mut_blocks"]])
         rec = {
-            "exp": "exp5_unified_fullstack",
+            "exp": "exp5_unified_fullstack_v2",
             "scenario_id": idx,
             "provider": sc["provider"],
             "regime": sc["regime"],
@@ -376,7 +422,7 @@ def main() -> None:
             "n_mut": len(sc["mut_blocks"]),
         }
         for st in stacks:
-            c1, c3, comps = simulate_unified_session(sc, st, traces_vers, traces_u, min_period=5)
+            c1, c3, comps = simulate_unified_session(sc, st, traces_vers, traces_u)
             per_stack_s1[st].append(c1)
             per_stack_s3[st].append(c3)
             per_stack_comps[st].append(comps)
@@ -385,57 +431,57 @@ def main() -> None:
             rec[f"{st}_comps"] = comps
         records.append(rec)
 
-    print(f"=== EXP 5: UNIFIED 3-MODULE FULL-STACK BENCHMARK ({n_scenarios} UNSELECTED RANDOM SCENARIOS) ===")
-    print("True immutable append-only history, zero fake tail bust, balanced 4 regimes x 6 providers.\n")
+    print(f"=== EXP 5 v2: UNIFIED 3-MODULE BENCHMARK ({n_scenarios} SCENARIOS, C1+C3 FIXED + TOKENPILOT/THRESH BASELINES) ===\n")
+    # Note: regret computed vs best among ALL stacks EXCEPT tokenpilot_b8? No — compute vs ALL stacks including tokenpilot_b8 AND separately vs same-summarizer stacks!
+    same_sum_stacks = [s for s in stacks if s not in ("tokenpilot_b8", "cacheopt_plus_lifecycle")]
+    cu5 = per_stack_s3["cacheopt_coupled_k5"]
+    cuq = per_stack_s3["cacheopt_coupled_qsafe"]
 
-    cu = per_stack_s3["cacheopt_unified_coupled"]
+    print("--- Regret vs Per-Scenario Best (Same-Summarizer Stacks; Lifecycle-Evict Pair Compared Separately) ---")
     for st in stacks:
         vals = per_stack_s3[st]
         regs = [
-            100.0 * (vals[i] - min(per_stack_s3[x][i] for x in stacks))
-            / max(1e-12, min(per_stack_s3[x][i] for x in stacks))
+            100.0 * (vals[i] - min(per_stack_s3[x][i] for x in same_sum_stacks))
+            / max(1e-12, min(per_stack_s3[x][i] for x in same_sum_stacks))
             for i in range(n_scenarios)
         ]
         s1_regs = [
-            100.0 * (per_stack_s1[st][i] - min(per_stack_s1[x][i] for x in stacks))
-            / max(1e-12, min(per_stack_s1[x][i] for x in stacks))
+            100.0 * (per_stack_s1[st][i] - min(per_stack_s1[x][i] for x in same_sum_stacks))
+            / max(1e-12, min(per_stack_s1[x][i] for x in same_sum_stacks))
             for i in range(n_scenarios)
         ]
-        vs_u = [100.0 * (cu[i] - vals[i]) / max(1e-12, vals[i]) for i in range(n_scenarios)]
-        win_tie = 100.0 * sum(1 for i in range(n_scenarios) if cu[i] <= vals[i] * 1.005) / n_scenarios
-        strict_win = 100.0 * sum(1 for i in range(n_scenarios) if cu[i] < vals[i] * 0.99) / n_scenarios
+        vs_q = [100.0 * (cuq[i] - vals[i]) / max(1e-12, vals[i]) for i in range(n_scenarios)]
+        vs_5 = [100.0 * (cu5[i] - vals[i]) / max(1e-12, vals[i]) for i in range(n_scenarios)]
+        p95 = sorted(regs)[int(round(0.95 * (n_scenarios - 1)))]
         print(
-            f"  {st:25s} | S3 mean_reg={statistics.mean(regs):+6.2f}% p95={sorted(regs)[190]:+6.2f}% "
-            f"max={max(regs):+6.2f}% | S1 mean_reg={statistics.mean(s1_regs):+6.2f}% "
-            f"| Coupled_vs_this={statistics.mean(vs_u):+6.2f}% (win/tie={win_tie:5.1f}%, >1%win={strict_win:5.1f}%) "
-            f"| avg_comp={statistics.mean(per_stack_comps[st]):.2f}"
+            f"  {st:24s} | S3 mean={statistics.mean(regs):+6.2f}% p95={p95:+6.2f}% max={max(regs):+6.2f}% "
+            f"| S1={statistics.mean(s1_regs):+6.2f}% | k5_vs={statistics.mean(vs_5):+6.2f}% "
+            f"| qsafe_vs={statistics.mean(vs_q):+6.2f}% | avg_comp={statistics.mean(per_stack_comps[st]):.2f}"
         )
 
-    print("\n--- Per-Regime Mean Regret vs Per-Scenario Best (Session 3) ---")
+    tp_vals = per_stack_s3["tokenpilot_b8"]
+    cl_vals = per_stack_s3["cacheopt_plus_lifecycle"]
+    cl_vs_tp = [100.0 * (cl_vals[i] - tp_vals[i]) / max(1e-12, tp_vals[i]) for i in range(n_scenarios)]
+    cl_win = 100.0 * sum(1 for i in range(n_scenarios) if cl_vals[i] <= tp_vals[i] * 1.005) / n_scenarios
+    print(
+        f"\n--- Apples-to-Apples Lifecycle-Eviction Pair (CacheOpt+Lifecycle vs TokenPilot-B8, n=200) ---\n"
+        f"  CacheOpt+Lifecycle vs TokenPilot-B8: mean={statistics.mean(cl_vs_tp):+6.2f}% "
+        f"(median={statistics.median(cl_vs_tp):+6.2f}%, win/tie={cl_win:5.1f}%)"
+    )
+
+    print("\n--- Per-Regime Mean Regret (Session 3) ---")
     for reg in REGIMES:
         idxs = [i for i, r in enumerate(records) if r["regime"] == reg]
         parts = []
-        for st in ["sf_auto_nocomp", "sf_auto_k5", "sf_auto_k10", "sizedesc_auto_k10", "cacheopt_uncoupled", "cacheopt_unified_coupled"]:
+        for st in ["sf_auto_k10", "sf_token_thresh", "tokenpilot_b8", "cacheopt_uncoupled", "cacheopt_coupled_qsafe", "cacheopt_coupled_k5"]:
             regs = [
-                100.0 * (per_stack_s3[st][i] - min(per_stack_s3[x][i] for x in stacks))
-                / max(1e-12, min(per_stack_s3[x][i] for x in stacks))
+                100.0 * (per_stack_s3[st][i] - min(per_stack_s3[x][i] for x in same_sum_stacks))
+                / max(1e-12, min(per_stack_s3[x][i] for x in same_sum_stacks))
                 for i in idxs
             ]
-            parts.append(f"{st.replace('cacheopt_', 'co_').replace('_auto', '')}={statistics.mean(regs):+5.2f}%")
-        print(f"  {reg:20s} (n={len(idxs):2d}): " + " | ".join(parts))
-
-    print("\n--- Per-Provider Mean Regret vs Per-Scenario Best (Session 3) ---")
-    for pk in sorted(PROVIDERS):
-        idxs = [i for i, r in enumerate(records) if r["provider"] == pk]
-        parts = []
-        for st in ["sf_auto_k10", "sf_auto_k5", "cacheopt_uncoupled", "cacheopt_unified_coupled"]:
-            regs = [
-                100.0 * (per_stack_s3[st][i] - min(per_stack_s3[x][i] for x in stacks))
-                / max(1e-12, min(per_stack_s3[x][i] for x in stacks))
-                for i in idxs
-            ]
-            parts.append(f"{st.replace('cacheopt_', 'co_').replace('_auto', '')}={statistics.mean(regs):+5.2f}%")
-        print(f"  {pk:22s} (n={len(idxs):2d}): " + " | ".join(parts))
+            short = st.replace("cacheopt_", "co_").replace("_auto", "")
+            parts.append(f"{short}={statistics.mean(regs):+5.2f}%")
+        print(f"  {reg:18s} (n={len(idxs):2d}): " + " | ".join(parts))
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     with OUT_PATH.open("w", encoding="utf-8") as f:

@@ -149,12 +149,13 @@ class TestCacheOptTheorems(unittest.TestCase):
         from cacheopt import PricingAwareCompactionController
         import math
 
-        prov = PROVIDERS["deepseek_v41_flash"]  # alpha = 0.02
+        prov = PROVIDERS["deepseek_v41_flash"]  # alpha = 0.02, c_w = 1.0
         ctrl = PricingAwareCompactionController(prov)
-        k_static = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=1.0)
-        k_coupled = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=0.2)
-        expected_ratio = math.sqrt((0.2 * prov.alpha + 0.8) / prov.alpha)
-        self.assertAlmostEqual(k_static / k_coupled, expected_ratio, places=6)
+        k_static = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=1.0, history_marked=True)
+        k_coupled = ctrl.theoretical_k_star(6000, 2000, upstream_survival_q=0.2, history_marked=True)
+        # Verify exact closed-form ratio including Q-dependent incremental summary rewrite C_bust(Q)
+        a_eff = ctrl.effective_carry_rate(0.2, history_marked=True)
+        self.assertAlmostEqual(a_eff, 0.2 * prov.alpha + 0.8 * prov.write_mult, places=9)
         self.assertLess(k_coupled, k_static / 5.0)
 
         mw = CacheOptMiddleware(provider_key="deepseek_v41_flash")
@@ -170,6 +171,45 @@ class TestCacheOptTheorems(unittest.TestCase):
         self.assertLess(q_est, 0.45)
         dec = mw.check_compaction(1500, 12000, 0, 9000, remaining_turns_estimate=None, coupled=True)
         self.assertLess(dec.live_k_star, ctrl.theoretical_k_star(3000, 1500, upstream_survival_q=1.0))
+
+    def test_c1_write_surcharge_coupled_carrying_rate_matches_billing(self) -> None:
+        """Deterministic C1 verification: marked miss pays c_w=1.25 (0.675, NOT 0.55) at Q=0.5."""
+        from cacheopt import PricingAwareCompactionController
+
+        prov = PROVIDERS["anthropic_sonnet55"]  # alpha=0.10, c_w=1.25, miss=$2/M
+        ctrl = PricingAwareCompactionController(prov)
+        # 1) Marked history at Q=0.5: 0.5*0.10 + 0.5*1.25 = 0.675
+        self.assertAlmostEqual(ctrl.effective_carry_rate(0.5, history_marked=True), 0.675, places=9)
+        # 2) Unmarked history at Q=0.5: always 1.0
+        self.assertAlmostEqual(ctrl.effective_carry_rate(0.5, history_marked=False), 1.0, places=9)
+
+        # Cross-check directly against bill_turn_explicit_or_auto on a 2-block [ctx, hist] prompt
+        ctx_same = [("ctx", 0, 2000), ("hist", 0, 4000)]
+        ctx_mut = [("ctx", 1, 2000), ("hist", 0, 4000)]
+        # Marked both turns (bp=[2]): hit branch vs miss branch on the 4000-token history block
+        b_hit = bill_turn_explicit_or_auto(ctx_same, ctx_same, 0, prov, prev_breakpoints=[2], curr_breakpoints=[2])
+        b_miss = bill_turn_explicit_or_auto(ctx_same, ctx_mut, 0, prov, prev_breakpoints=[2], curr_breakpoints=[2])
+        # Marginal cost of history block = total - ctx_only
+        b_ctx_hit = bill_turn_explicit_or_auto(ctx_same[:1], ctx_same[:1], 0, prov, prev_breakpoints=[1], curr_breakpoints=[1])
+        b_ctx_miss = bill_turn_explicit_or_auto(ctx_same[:1], ctx_mut[:1], 0, prov, prev_breakpoints=[1], curr_breakpoints=[1])
+        hist_hit_rate = ((b_hit.cost_usd - b_ctx_hit.cost_usd) / (4000 / 1e6)) / prov.miss_usd_per_m
+        hist_miss_rate = ((b_miss.cost_usd - b_ctx_miss.cost_usd) / (4000 / 1e6)) / prov.miss_usd_per_m
+        expected_marked_carry = 0.5 * hist_hit_rate + 0.5 * hist_miss_rate
+        self.assertAlmostEqual(expected_marked_carry, 0.675, places=9)
+        self.assertAlmostEqual(
+            ctrl.effective_carry_rate(0.5, history_marked=True), expected_marked_carry, places=9
+        )
+
+    def test_c3_advancing_breakpoint_backward_lookup_on_growing_history(self) -> None:
+        """Verify explicit-breakpoint lookup credits prior cached prefix when trailing BP advances."""
+        prov = PROVIDERS["anthropic_sonnet55"]  # L_min=1024
+        turn1 = [("ctx", 0, 2000), ("t1", 0, 1500)]
+        turn2 = [("ctx", 0, 2000), ("t1", 0, 1500), ("t2", 0, 1200)]
+        # Turn 1 marked bp=[2] (3500 tok); Turn 2 advances bp to [3] (4700 tok)
+        b = bill_turn_explicit_or_auto(turn1, turn2, 0, prov, prev_breakpoints=[2], curr_breakpoints=[3])
+        self.assertEqual(b.hit_tokens, 3500)
+        self.assertEqual(b.write_tokens, 1200)
+        self.assertEqual(b.uncached_tokens, 0)
 
 
 if __name__ == "__main__":

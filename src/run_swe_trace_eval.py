@@ -183,6 +183,7 @@ def eval_real_trace_compaction(traces: List[Dict[str, Any]]) -> List[dict]:
         "anchored_k5",
         "anchored_k10",
         "anchored_k20",
+        "token_thresh_10k",
         "cacheopt_agnostic",
         "cacheopt_oracle_T",
     ]
@@ -247,6 +248,8 @@ def eval_real_trace_compaction(traces: List[Dict[str, Any]]) -> List[dict]:
                     elif pol.startswith("anchored_k"):
                         k_fix = int(pol.replace("anchored_k", ""))
                         do_comp = ctrl.turns_since_compaction >= k_fix
+                    elif pol == "token_thresh_10k":
+                        do_comp = tail_tok >= 10000
                     elif pol == "cacheopt_agnostic":
                         do_comp = ctrl.decide(anchor + summary_tok + tail_tok, summary_tok, tail_tok, None).should_compact
                     elif pol == "cacheopt_oracle_T":
@@ -273,7 +276,8 @@ def eval_real_trace_compaction(traces: List[Dict[str, Any]]) -> List[dict]:
 
         no_comp_mean = statistics.mean(per_pol_costs["no_compaction"])
         best_fixed_mean = min(
-            statistics.mean(per_pol_costs[fp]) for fp in ("no_compaction", "anchored_k5", "anchored_k10", "anchored_k20")
+            statistics.mean(per_pol_costs[fp])
+            for fp in ("no_compaction", "anchored_k5", "anchored_k10", "anchored_k20", "token_thresh_10k")
         )
         for pol in policies:
             m_usd = statistics.mean(per_pol_costs[pol])
