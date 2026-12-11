@@ -58,6 +58,17 @@
     - `cacheopt_online` 总准确率 **90.9%**（稳态 $\text{ep}\ge 2$ 达 **94.1%**，7B-AWQ 双负载均为 **92.5%**），与 `static_first`（92.2%，配对 $\Delta=-1.25$ pp, 95% CI `[-4.69, +2.19]`）和 `naive_order`（90.6%，$\Delta=+0.31$ pp）无统计差异。
     - 透明披露：`cacheopt_oracle`（86.6%，$\Delta=-5.62$ pp）与 `size_desc`（85.6%，$\Delta=-6.56$ pp）在小模型早期回合偶现回声旧助手回复的近因偏置（如输出 `TRACE_00_03` 而非最新 `TRACE_00_07`），已在正文 §6.6 与 §7 完整归因并指出通过 `pin_group` 锚定被查询的实时易变块即可消除。
 
-## 五、可选后续增强（非 Gate 3 阻塞项）
-- ≤¥250 商业 API（DeepSeek / Anthropic / OpenAI / Qwen）真实 usage block 账单核对（验证计费模型与实付误差 < 1%）。
-- 未来若获得闲置 A100/H100 卡槽，可按 `notebooks/colab_runner.ipynb` 一键增补 14B 满长（`scale_tokens=1.0`）附表。
+## 五、主会级加强实验（解决全部 10 条自我质疑，`main_venue_ablations.jsonl` + `swe_trace_results.jsonl` + `real_coding_vllm.jsonl`）
+- **Finding 10（Exp 4D/4E/4F 边界压测，[main_venue_ablations.jsonl](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/data/main_venue_ablations.jsonl)）**：
+  - **Exp 4D（无上帝视角未知步长 $T$，42 格）**：完全不知 $T$ 的 Horizon-Agnostic `CacheOpt` 均遗憾 `+1.93%`、最坏 `+10.00%`（严格优于所有固定 $k$ 的 `+14.80%`–`+252.80%`）；剩余轮数错估 `-50%`~`+100%` 时均遗憾仅 `+0.12%`–`+0.96%`。
+  - **Exp 4E（RadixAttention 多分支前缀树有限基数 $C$）**：即使上游小块仅在 $C=2$ 两个离散值间切换，`CacheOpt` 仍省 **-18.02%**（$70.50\%$ vs $61.58\%$ 命中率），因上游开关会把下游大仓库缓存分裂为 $C_1\times C_2$ 份冷写。
+  - **Exp 4F（联合 $(\pi, B)$ 暴力全局最优间隙，100 随机实例）**：两阶段解耦均差距仅 **+0.30%**（Sonnet）/ **+0.72%**（Haiku，p95 +5.44%，max +12.35% 门槛反例），较 `Static-First + Exact DP`（+5.19% / +6.21%，max +39.4%）降 8.6×–17×。
+- **Finding 11（100 条真实生产 SWE-smith 轨迹，[swe_trace_results.jsonl](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/data/swe_trace_results.jsonl)，NeurIPS 2025 `SWE-bench/SWE-smith-trajectories`）**：
+  - 真实轨迹步长中位数 21 轮（max 119 轮），观察长度 p95 = 2,509 tokens。**Horizon-Agnostic `CacheOpt`（零 $T$ 知识）** 在全部 6 家服务商上最坏遗憾仅 **+1.63%**（DeepSeek 上 `k=5` 达 +71.83%、`k=10` 达 +30.94%；GLM 上省 **-18.4%**）。
+  - 真实工作区经验 $(s_i, p_i)$ 排序回放：`CacheOpt Oracle` 省 **-9.05%**（$0.1555 vs $0.1710），零先验 `Online` 省 **-6.15%**。
+- **Finding 12（真实 Python 代码库排障 + 活体 LLM 锚定压缩真机实测，[real_coding_vllm.jsonl](file:///Users/admin/project/paper/papers/01-cacheopt-prefix-scheduling/data/real_coding_vllm.jsonl)，SHA-256 `6c2138e1...58ef4681`，104 局 = 1,616 轮，0 报错，`Qwen2.5-Coder-7B-Instruct-AWQ`）**：
+  - **Track A（8 项真实算法/系统 Bug 修复 × 14 轮，Python 标准库真实源码上下文，子进程执行 5 项单测判分）**：`W1` 上 `CacheOpt Oracle` 降 TTFT **-3.03%** `[-5.31, -0.90]`、降成本 **-4.30%** `[-6.68, -1.65]`；`W5` 上 `Size-Desc` 崩盘至 **5.6% 命中**（TTFT **+21.06%**、成本 **+31.42%**），`CacheOpt Online` 在 `ep0` **真机实测触发局内滞后重排（`reorders=1`）** 并拿到 `ttl_lru_cache` **100% Pass@1**；汇总单测通过率 `Online` **60.0%**、`Oracle` **55.0%** 均高于 `Static-First`（**53.8%**），**实证真实代码修复零掉点**。
+  - **Track B（18 轮调试 + 活体 vLLM 模型执行真实锚定摘要压缩，零 $T$ 知识）**：激进固定 `k=5`（3 次压缩）使单测通过率骤降 **-12.5 pp（75.0% → 62.5%，Pass@1 25% → 12.5%）** 且在 DeepSeek 倒亏 **+18.4%**；Horizon-Agnostic `CacheOpt (GLM 5x)` 自动压缩 1 次，砍总输入 token **-26.96%**、降真实 TTFT **-20.97%**、省 GLM 费 **-13.65%** 同时保住 **25.0% Pass@1（单测 70.0%，压缩组最高）**；`CacheOpt (DeepSeek 50x)` 自动跳过压缩（0 次），拿最低 DeepSeek 账单（省 **-15.97%** vs `k=5`、**-5.99%** vs `k=10`）。
+
+## 六、可选后续增强（非 Gate 3 阻塞项）
+- 若有个人商业 API 预算（¥10–¥20），可补跑真实 DeepSeek/DashScope 官方云端 `usage` 回包核验；本文已于 §7 坦诚标明商业价目表映射边界。

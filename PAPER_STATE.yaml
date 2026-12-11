@@ -4,7 +4,7 @@ title: "CacheOpt: Optimal Dynamic Context Ordering and Pricing-Aware Prefix-Cach
 paper_type: "empirical_or_benchmark" # algorithm + systems middleware + empirical evaluation
 status: "P4_POLISH_REVIEW" # P0_IDEATION | P1_SETUP_DRYRUN | P2_FULL_EXPERIMENTS | P3_DRAFTING | P4_POLISH_REVIEW | P5_SUBMITTED | P6_INTERVIEW_READY
 created_at: "2026-12-10"
-updated_at: "2026-12-10"
+updated_at: "2026-12-11"
 
 target_venues:
   l1_preprint: "arXiv (cs.AI / cs.DC / cs.SE) + Open-Source Proxy & Simulator (cacheopt)"
@@ -55,6 +55,6 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "Gate 3（等待用户拍板）：审阅 16 页完整定稿 manuscript/main.pdf 与 5 维冷审报告（0 CRITICAL / 0 MAJOR / 0 禁用 AI 词 / 0 警告）"
-  - "用户拍板后执行：填写真实作者署名并打包 arXiv 源码上传（cs.AI / cs.DC / cs.SE） + 投递目标 Workshop / TMLR"
-  - "可选增强：≤¥250 商业 API 真实 usage block 核验，或直接启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"
+  - "Gate 3（等待用户拍板）：审阅 21 页主会加强版定稿 manuscript/main.pdf（0 警告 / 0 Overfull / 0 禁用词 / 20/20 核验引用 / 6 矢量图 / 10 数据直出表 / 3,216 轮真机 GPU 实测 + 100 条真实 SWE-smith 轨迹）"
+  - "用户拍板后执行：填写真实作者署名并打包 arXiv 源码上传（cs.AI / cs.DC / cs.SE） + 投递 TMLR / COLM / MLSys"
+  - "启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"

@@ -2,6 +2,15 @@
 
 > 按时间倒序记录关键决策、实验批次、Colab 运行记录、踩坑与修复，方便跨会话秒级回溯。
 
+## 2026-12-11 — 顶会主会加强版全部落盘（逐条正面打穿 10 项自我质疑，21 页零警告定稿）
+- **合规红线坚守**：严格拒绝引入任何公司内部网关/密钥，100% 使用个人公开数据与个人 Colab GPU 开源模型完成全部主会级加强实验，全仓资产隔离扫描 `ISOLATION_LEAKS = []`。
+- **理论与公式修补**：经 CrossRef / `arxiv` MCP 补引 Smith (1956)、Harris (1913/1990) EOQ、`yang2025swesmith`、`badertdinov2025swerebench`、`hui2024qwen25coder`（共 20/20 核验 BibTeX）；对齐 Theorem 2 公式与代码为 $Q^*(H)=\frac{H}{H-1}\frac{c_w-1}{c_w-\alpha}$；新增 Proposition 1 坦诚联合 $(\pi, B)$ 解耦边界；头条对比改以 `Static-First` 为主；修正 `pin_group`（`sys_prompt=0, core_tools=1`）。
+- **新增 3 组硬核实证数据（全部写入 `data/`）**：
+  1. `data/main_venue_ablations.jsonl`：Exp 4D（42 格无上帝视角 $T$，Horizon-Agnostic 最坏遗憾 +10.00% 胜所有固定 $k$）、Exp 4E（RadixAttention 前缀树 $C=2$ 仍省 -18.02%）、Exp 4F（100 实例联合 $(\pi, B)$ 暴力枚举，解耦均差距 +0.30%/+0.72%，较 SF+DP 降 8.6×–17×）。
+  2. `data/swe_trace_results.jsonl` + `data/swe_smith_100_stats.json`：拉取 NeurIPS 2025 `SWE-bench/SWE-smith-trajectories` 100 条真实生产轨迹（median 21 轮、max 119 轮），Horizon-Agnostic 压缩全 6 服务商最坏遗憾仅 **+1.63%**，真实工作区排序省 **-9.05% Oracle / -6.15% Online**。
+  3. `data/real_coding_vllm.jsonl`（SHA-256 `6c2138e1...58ef4681`，104 局 = **1,616 轮真机流式推理，0 报错**，已释放 Colab T4 GPU）：在 `Qwen2.5-Coder-7B-Instruct-AWQ` + 真实 Python 标准库源码 + 真实子进程 5 项单测判分上，完成 Track A（`W5` 实机触发 `reorders=1` 局内滞后重排并拿 `ttl_lru_cache` 100% Pass@1，`Size-Desc` 崩盘至 5.6% Hit/+21.1% TTFT，真实代码单测零掉点）与 Track B（活体 LLM 锚定压缩：`k=5` 单测掉点 -12.5 pp 且 DeepSeek 倒亏 +18.4%；`CacheOpt GLM` 砍总输入 -27.0%、降 TTFT -21.0%、保住 25.0% Pass@1；`CacheOpt DeepSeek` 0 压缩省 -16.0% vs `k=5`）。
+- **新增图 5 & 图 6 + 4 张新表 + 21 页零警告 PDF**：`fig_swe_and_boundaries.pdf`、`fig_real_coding.pdf` 均经视觉检查零重叠；`manuscript/main.pdf`（21 页，883 KB，**0 警告、0 Overfull、0 禁用 AI 词、6/6 编号公式全引、20/20 BibTeX、6/6 单测全绿**）。
+
 ## 2026-12-10 — P2 全量实机完成 + P4 定稿冷审就绪（进入 Gate 3）
 - **200 局（1,600 轮）真实 GPU vLLM 双尺度×双负载全量实测落盘并释放算力**：
   - 从 Colab Tesla T4（容器 `744987ff0120`）通过无损 `GZ_B64` 通道回传完整 `data/results_vllm_full.jsonl`（125,862 bytes，**200/200 局、1,600 轮、0 报错**），本地 SHA-256 与远端完全一致（`efed160dc1e68c3d21e7f1ecd3defdd79755e0ae26377287ece78d18c6b31d31`）；回传校验通过后立即断开并删除该笔记本的 Colab T4 运行时（未触碰 Paper 03 标签页）。

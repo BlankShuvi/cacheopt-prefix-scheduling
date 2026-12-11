@@ -34,6 +34,17 @@ We evaluated `CacheOpt` on live NVIDIA Tesla T4 hardware running `vllm serve --e
 
 ![Live vLLM Hardware Validation](figures/fig_hardware_vllm.png)
 
+## Real Production SWE-smith Traces & Real Codebase Debugging + Live LLM Compaction (Main-Venue Suite)
+
+1. **100 Real SWE-agent Production Trajectories (`SWE-bench/SWE-smith-trajectories`, NeurIPS 2025)** (`data/swe_trace_results.jsonl`):
+   - **Horizon-Agnostic Compaction (Zero knowledge of $T$)**: Caps worst-case regret at **+1.63%** across all 6 commercial price cards (vs. **+71.83%** for fixed `k=5` and **+30.94%** for `k=10` on DeepSeek; saves **-18.4%** over append-only on GLM-5.3).
+   - **Empirical Workspace Ordering**: Saves **-9.05%** Oracle (**-6.15%** online) over `Static-First` on empirical SWE-agent block transitions.
+2. **Real Python Codebase Debugging & End-to-End Live LLM Anchored Compaction** (`Qwen2.5-Coder-7B-Instruct-AWQ` on vLLM, **104 episodes / 1,616 streaming turns / 0 errors**, graded by isolated subprocess Python unit tests, `data/real_coding_vllm.jsonl`):
+   - **Track A (Real Codebase Ordering + Live Hysteresis)**: Cuts TTFT by **-3.03%** and cost by **-4.30%** vs. `Static-First` on W1, avoids `Size-Desc`'s **5.6% hit / +21.1% TTFT collapse** on W5, triggers a live mid-session hysteresis reorder (`reorders=1`) during cold-start `ep0` (100% Pass@1), and preserves/exceeds `Static-First` on executable unit tests (**60.0%** Online / **55.0%** Oracle vs. **53.8%** `Static-First`).
+   - **Track B (Live LLM Anchored Compaction + Quality)**: Aggressive `k=5` degrades executable unit-test pass rate by **-12.5 pp** (`75.0% -> 62.5%`) and overspends **+18.4%** on DeepSeek. Horizon-agnostic `CacheOpt` cuts live GLM input tokens by **-27.0%**, streaming TTFT by **-21.0%**, and cost by **-13.7%** while keeping **25.0% Pass@1 (70.0% unit tests)**, and skips wasteful compaction on DeepSeek (**-16.0%** vs. `k=5`).
+
+![Real Codebase Debugging and Live LLM Compaction](figures/fig_real_coding.png)
+
 ## Quick Start & Reproducibility
 
 ```bash

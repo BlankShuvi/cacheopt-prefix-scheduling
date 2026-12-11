@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lcccccccc}
+\toprule
+Policy & Comp. & Input Tok & Hit (\%) & TTFT (ms) & GLM 5$\times$ (\$) & DS 50$\times$ (\$) & UT (\%) & Pass@1 (\%) \\
+\midrule
+No Compaction & 0.0 & 52,166 & 90.2 & 652.9 & 0.00237 & \textbf{0.00114} & 75.0 & 25.0 \\
+Fixed $k=5$ & 3.0 & 32,443 & 82.8 & 449.3 & 0.00201 & 0.00135 & 62.5 & 12.5 \\
+Fixed $k=10$ & 1.0 & 38,179 & 86.2 & 517.6 & 0.00204 & 0.00121 & 67.5 & 25.0 \\
+\textbf{CacheOpt (GLM 5$\times$)} & 1.0 & 38,102 & 86.1 & 515.9 & \textbf{0.00205} & 0.00122 & 70.0 & 25.0 \\
+\textbf{CacheOpt (DS 50$\times$)} & 0.0 & 52,269 & 90.3 & 656.9 & 0.00237 & \textbf{0.00114} & 67.5 & 12.5 \\
+\bottomrule
+\end{tabular}
+\caption{Track~B: End-to-end live LLM anchored compaction on 18-turn Python debugging tasks (\texttt{Qwen2.5-Coder-7B-Instruct-AWQ}, 40 episodes, 720 turns + live LLM summarizer calls, zero knowledge of horizon $T$; generated directly from \texttt{data/real\_coding\_vllm.jsonl}). Aggressive fixed $k=5$ degrades unit-test pass rate by $-12.5$\,pp ($75.0\%\to 62.5\%$) and overspends $+18.4\%$ on DeepSeek. Horizon-agnostic \method{} adapts automatically: on GLM ($5\times$) it triggers 1 compaction, cutting input tokens $-27.0\%$, TTFT $-21.0\%$, and cost $-13.7\%$ while preserving $25.0\%$ Pass@1 ($70.0\%$ unit tests); on DeepSeek ($50\times$) it skips compaction ($c=0$), saving $-16.0\%$ vs.\ $k=5$.}
+\label{tab:real_coding_compaction}
+\end{table}

@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{lcccccc}
+\toprule
+Provider ($\alpha^{-1}$) & NoComp (\$) & $k=5$ & $k=10$ & $k=20$ & \textbf{CacheOpt Agnostic} & Oracle-$T$ \\
+\midrule
+DeepSeek V4.1 ($50\times$) & 0.0069 & +71.83\% & +30.94\% & +11.26\% & \textbf{+1.63\%} & -0.33\% \\
+Claude Sonnet 5.5 ($10\times$) & 0.1699 & +32.12\% & +7.21\% & +0.00\% & \textbf{+0.63\%} & -4.42\% \\
+Claude Haiku 4.5 ($10\times$) & 0.0849 & +32.12\% & +7.21\% & +0.00\% & \textbf{+0.63\%} & -4.42\% \\
+OpenAI gpt-6-luna ($10\times$) & 0.0081 & +31.94\% & +6.92\% & +0.00\% & \textbf{+0.94\%} & -4.42\% \\
+Qwen3.8-Flash ($9.4\times$) & 0.0110 & +20.01\% & +1.75\% & +0.00\% & \textbf{+0.50\%} & -5.48\% \\
+GLM-5.3-Flash ($5\times$) & 0.0163 & +11.10\% & +0.00\% & +5.56\% & \textbf{+0.11\%} & -4.59\% \\
+\bottomrule
+\end{tabular}
+\caption{Real production SWE-agent compaction evaluation across 100 trajectories from \texttt{SWE-bench/SWE-smith-trajectories}~\citep{yang2025swesmith} (median 21 turns, max 119 turns, bursty tool outputs). Columns 3--7 report percent regret relative to each provider's best fixed policy. Horizon-agnostic \method{} (zero knowledge of episode horizon $T$) caps worst-case regret at $+1.63\%$ across all six providers while fixed $k=5$ reaches $+71.83\%$ on DeepSeek.}
+\label{tab:swe_real_compaction}
+\end{table}

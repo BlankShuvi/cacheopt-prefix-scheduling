@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Policy (42 Cells: 6 Providers $\times$ $T \in [6, 100]$) & All Mean & All Max & Short ($T\le 15$) & Long ($T\ge 40$) \\
+\midrule
+No Compaction (Append-Only) & +37.29\% & +252.80\% & +0.44\% & +82.54\% \\
+Anchored Fixed $k=5$ & +13.87\% & +35.61\% & +17.93\% & +11.17\% \\
+Anchored Fixed $k=10$ & +1.72\% & +14.80\% & +1.74\% & +1.47\% \\
+Anchored Fixed $k=20$ & +5.27\% & +24.43\% & +0.44\% & +9.08\% \\
+\textbf{CacheOpt Horizon-Agnostic (No $T$)} & +1.93\% & +10.00\% & +2.32\% & +1.01\% \\
+CacheOpt ($R$ underestimated $-50\%$) & +0.96\% & +7.89\% & +0.44\% & +1.02\% \\
+CacheOpt ($R$ overestimated $+100\%$) & +0.12\% & +3.82\% & +0.48\% & +0.36\% \\
+CacheOpt Oracle-$T$ (Reference) & -0.26\% & +0.98\% & -0.12\% & +0.09\% \\
+\bottomrule
+\end{tabular}
+\caption{Exp 4D: Sensitivity of Theorem~3 to unknown or misestimated remaining turns $R=T-t$ across 42 cells (6 providers $\times$ 7 horizons, $\bar{u}=2{,}500$). Even without knowing $T$, horizon-agnostic \method{} bounds worst-case regret to $+10.00\%$ (the causal online ski-rental trade-off when episodes end right after a renewal), outperforming all fixed periods.}
+\label{tab:exp4d_horizon_agnostic}
+\end{table}

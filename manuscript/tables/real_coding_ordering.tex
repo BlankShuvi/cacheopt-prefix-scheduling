@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{llcccccc}
+\toprule
+Workload & Policy & Hit (\%) & TTFT (ms) & Cost (\$) & Unit Tests (\%) & Pass@1 (\%) & Reorders \\
+\midrule
+W1 Real Coding & Static-First & 44.8 & 4291.4 & 0.0620 & 55.0 & 0.0 & 0 \\
+ & Size-Desc & 47.2 & 4222.6 & 0.0600 & 57.5 & 12.5 & 0 \\
+ & CacheOpt Online (all) & 46.5 & 4236.7 & 0.0606 & 60.0 & 12.5 & 0 \\
+ & \textit{CacheOpt Online ($\text{ep}\ge 1$)} & \textbf{46.6} & 4184.9 & 0.0600 & 68.6 & 14.3 & 0 \\
+ & \textbf{CacheOpt Oracle} & \textbf{48.0} & \textbf{4161.3} & \textbf{0.0594} & 55.0 & 12.5 & 0 \\
+\midrule
+W5 Vol.\ Large & Static-First & 31.2 & 10825.0 & 0.1113 & 52.5 & 12.5 & 0 \\
+ & Size-Desc & 5.6 & 13105.1 & 0.1462 & 70.0 & 12.5 & 0 \\
+ & CacheOpt Online (all) & 31.4 & 10861.0 & 0.1114 & 60.0 & 25.0 & 1 \\
+ & \textit{CacheOpt Online ($\text{ep}\ge 1$)} & \textbf{33.1} & 10566.2 & 0.1081 & 54.3 & 14.3 & 0 \\
+ & \textbf{CacheOpt Oracle} & \textbf{32.9} & \textbf{10696.9} & \textbf{0.1090} & 55.0 & 12.5 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Track~A: Live vLLM real Python codebase debugging (\texttt{Qwen2.5-Coder-7B-Instruct-AWQ}, 8 executable tasks $\times$ 14 turns per policy = 896 turns, 0 errors; generated directly from \texttt{data/real\_coding\_vllm.jsonl}). Both \method{} Online ($60.0\%$) and Oracle ($55.0\%$) preserve or exceed Static-First ($52.5\%$--$55.0\%$) on executable unit tests while avoiding Size-Desc's collapse ($5.6\%$ hit, $+21.1\%$ TTFT) on W5 and triggering a live mid-session hysteresis reorder (\texttt{reorders=1}) during cold-start \texttt{ep0}.}
+\label{tab:real_coding_ordering}
+\end{table}
