@@ -45,7 +45,7 @@ evaluation_metrics:
 gates:
   gate1_topic_approved: true
   gate2_dry_run_approved: true
-  gate3_pdf_verified: false
+  gate3_pdf_verified: true
   gate4_interview_prep_done: false
 
 links:
@@ -55,6 +55,5 @@ links:
   arxiv_id: ""
 
 next_actions:
-  - "Gate 3（等待用户拍板）：审阅 24 页主会加强+全栈通用定稿 manuscript/main.pdf（0 警告 / 0 Overfull / 0 禁用词 / 7/7 编号公式全引 / 20/20 核验引用 / 7 矢量图 / 12 数据直出表 / 4,080 轮 T4+L4 BF16 真机 GPU 实测 + Exp 5 200 未筛选全栈场景 + 100 条 SWE-smith 轨迹）"
-  - "用户拍板后执行：填写真实作者署名并打包 arXiv 源码上传（cs.AI / cs.DC / cs.SE） + 投递 TMLR / COLM / MLSys"
-  - "启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"
+  - "上传 arXiv 源码包 dist/cacheopt-arxiv-2026-12.tar.gz（Kangqi Jiang, Independent Researcher, 1808182191@qq.com，已通过 3-pass 独立解包零告警编译验收）至 cs.AI / cs.DC / cs.SE"
+  - "（可选）同步制作 TMLR 官方模板双盲版投 OpenReview，并启动 Gate 4（30 分钟 15 问简历面试防穿帮演练）"
